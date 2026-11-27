@@ -96,7 +96,8 @@ body{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
 .grid .we{ position:absolute; top:0; bottom:0; background:rgba(26,58,92,.045); }
 .grid .vl{ position:absolute; top:0; bottom:0; width:1px; background:var(--border); }
 .grid .vl.m{ background:#c9d4e0; }
-.today{ position:absolute; top:0; bottom:0; width:2px; background:var(--danger); z-index:6; pointer-events:none; }
+.today{ position:absolute; top:0; bottom:0; width:2px; background:var(--danger); opacity:.72; z-index:1; pointer-events:none; }
+.today.finde{ background:repeating-linear-gradient(var(--danger) 0 5px, transparent 5px 9px); }
 .today::before{ content:'HOY'; position:absolute; top:0; left:-15px; font-size:8.5px; font-weight:800; color:#fff; background:var(--danger); padding:1px 4px; border-radius:3px; }
 
 .bar{ position:absolute; top:4px; height:calc(var(--row-h) - 10px); border-radius:5px; z-index:3; cursor:grab; display:flex; align-items:center; overflow:hidden; box-shadow:0 1px 2px rgba(0,0,0,.18); user-select:none; touch-action:none; }
@@ -107,10 +108,125 @@ body{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
 .bar .h.l{ left:0; } .bar .h.r{ right:0; }
 .bar.atr{ outline:2px solid var(--danger); outline-offset:-2px; }
 .bar.drag{ opacity:.85; box-shadow:0 4px 10px rgba(0,0,0,.3); }
+/* Resumen en columnas: nombre · inicio · fin · avance */
+.gwrap.res{ --left-w:444px; --gcols:minmax(0,1fr) 94px 94px 56px; }
+.gwrap.res .lrow{ display:grid; grid-template-columns:var(--gcols); align-items:center; padding:0; gap:0; }
+.gwrap.res .lrow > *{ padding:0 6px; min-width:0; }
+.gwrap.res .lrow .nmc{ display:flex; align-items:center; gap:6px; overflow:hidden; padding-left:9px; }
+.gwrap.res .lrow.act .nmc{ padding-left:22px; }
+.gwrap.res .lrow.hijo .nmc{ padding-left:34px; }
+.gwrap.res .lhead{ display:grid; grid-template-columns:var(--gcols); align-items:flex-end; padding:0 0 7px; }
+.gwrap.res .lhead span{ padding:0 6px; }
+.gwrap.res .lhead span:first-child{ padding-left:9px; }
+.gwrap.res .lhead span:not(:first-child){ text-align:center; }
+.fe{ text-align:center; font-size:10.5px; font-variant-numeric:tabular-nums; color:var(--muted); }
+.fe b{ color:var(--text); font-weight:600; }
+.lrow.hijo .fe input[type=date]{ width:100%; padding:1px 3px; font-size:10px; font-family:inherit;
+       border:1.5px solid var(--border); border-radius:5px; background:#fff; color:var(--text); }
+.lrow.hijo .fe input[type=date]:focus{ outline:none; border-color:var(--primary-light); }
+.lrow.hijo .fe input.ok{ border-color:var(--success); background:#f0fdf4; }
+.lrow.hijo .fe input.atr{ border-color:var(--danger); background:#fef2f2; }
+
+/* Barra única de la fila madre: pálida lo planificado, llena lo hecho */
+/* La altura sale de su propia fila, no del alto global: así no se montan entre sí */
+.bar.res{ cursor:default; overflow:hidden; box-shadow:none; border:1.5px solid var(--c);
+          background:color-mix(in srgb, var(--c) 18%, #fff);
+          top:9px; bottom:9px; height:auto; border-radius:6px; }
+.rrow.act .bar.res{ top:5px; bottom:5px; border-radius:5px; }
+.rrow.hijo .chd.ch{ top:3px; bottom:3px; }
+.bar.res i{ display:block; height:100%; background:var(--c); }
+.bar.res.atr{ border-color:var(--danger); }
+/* Tentativa: todavía no se da por ejecutada, va con borde punteado */
+.bar.tent{ box-shadow:inset 0 0 0 1.5px rgba(29,29,31,.38); }
+.gwrap.det .bar.tent{ box-shadow:inset 0 0 0 1.5px rgba(29,29,31,.3); }
 .bar.gbar{ top:9px; height:calc(var(--row-h) - 20px); border-radius:3px; opacity:.5; cursor:default; }
 .lab{ position:absolute; z-index:3; font-size:10px; font-weight:600; color:var(--muted); white-space:nowrap; line-height:var(--row-h); pointer-events:none; }
 .mil{ position:absolute; z-index:4; cursor:grab; touch-action:none; }
 .mil .dia{ width:12px; height:12px; transform:rotate(45deg); border-radius:2px; box-shadow:0 1px 2px rgba(0,0,0,.25); }
+/* Fila de finca dentro de una aplicación: su fecha se pone aquí mismo */
+.lrow.eta .car{ font-size:8px; color:var(--muted); width:10px; flex:0 0 auto; }
+.ords{ display:flex; flex-direction:column; gap:1px; flex:0 0 auto; margin-left:auto; }
+.ord{ all:unset; cursor:pointer; width:15px; height:11px; line-height:11px; text-align:center; font-size:7px;
+      color:var(--muted); border-radius:3px; }
+.ord:hover{ background:var(--primary); color:#fff; }
+.lrow .mas{ all:unset; cursor:pointer; width:18px; height:18px; flex:0 0 auto; border-radius:6px; text-align:center;
+            line-height:18px; font-size:13px; font-weight:800; color:var(--primary); background:#eaf0f6; }
+.lrow .mas:hover{ background:var(--primary); color:#fff; }
+.lrow.hijo{ padding-left:16px; gap:6px; background:#fbfcfe; font-size:11px; }
+.lrow.act{ padding-left:20px; background:#fafcfe; }
+.lrow.act .nm{ font-size:11.5px; }
+.lrow.act .pill.sm{ width:8px; height:8px; }
+.lrow.act .del{ all:unset; cursor:pointer; color:var(--danger); font-weight:800; font-size:11px; padding:0 4px; }
+.lrow.hijo{ padding-left:34px; }
+.lrow.hijo:hover{ background:#f2f7fc; }
+.lrow.hijo .cod{ flex:0 0 auto; min-width:23px; font-size:9.5px; font-weight:800; color:var(--primary-light);
+                 background:#eef3f8; border-radius:4px; padding:1px 4px; text-align:center; }
+.lrow.hijo.atr .cod{ color:var(--danger); background:#fee2e2; }
+.lrow.hijo .nm2{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+.lrow.hijo input.hecho{ width:14px; height:14px; accent-color:var(--success); cursor:pointer; flex:0 0 auto; margin:0; }
+.lrow.hijo input[type=date]{ flex:0 0 auto; width:104px; padding:1px 4px; font-size:10px; font-family:inherit;
+                             border:1.5px solid var(--border); border-radius:6px; background:#fff; color:var(--text); }
+.lrow.hijo input[type=date]:focus{ outline:none; border-color:var(--primary-light); }
+.lrow.hijo input.ok{ border-color:var(--success); background:#f0fdf4; }
+.lrow.hijo input.atr{ border-color:var(--danger); background:#fef2f2; }
+.rrow.hijo{ background:#fbfcfe; }
+.chd.ch{ top:3px; bottom:3px; font-size:9px; border-radius:4px; }
+
+/* ── Calendario: el plan como la agenda de visitas que en realidad es ── */
+.cal{ padding:13px 14px 18px; display:flex; flex-direction:column; gap:20px; }
+.cal[hidden], .gwrap[hidden]{ display:none; }
+.mes h5{ margin:0 0 8px; font-size:12.5px; font-weight:800; letter-spacing:.5px; text-transform:uppercase;
+         color:var(--primary); display:flex; align-items:center; gap:10px; }
+.mes h5 .ln{ flex:1; height:1px; background:var(--border); }
+.mes h5 small{ font-size:10.5px; font-weight:600; color:var(--muted); text-transform:none; letter-spacing:0; }
+.sem7{ display:grid; grid-template-columns:repeat(5,1fr); gap:5px; }
+.sem7 .dsem{ font-size:9px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.7px;
+             text-align:center; padding:0 0 4px; }
+.cd{ min-height:76px; border:1px solid var(--border); border-radius:9px; background:#fff; padding:5px 6px 6px;
+     display:flex; flex-direction:column; gap:4px; }
+.cd.we{ background:#f6f8fb; }
+.cd.fuera{ background:#fafbfc; opacity:.5; }
+.cd.hoy{ border-color:var(--accent); box-shadow:0 0 0 2px rgba(0,180,216,.22); }
+.cd .n{ font-size:10.5px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; align-self:flex-start; }
+.cd.hoy .n{ color:#fff; background:var(--accent); border-radius:20px; padding:1px 7px; }
+.cd.sobre{ border-color:var(--primary-light); background:#eaf4fc; }
+.cd .cps{ display:flex; flex-wrap:wrap; gap:3px; align-content:flex-start; }
+.cp{ font-size:9.5px; font-weight:800; letter-spacing:.2px; padding:2px 5px; border-radius:5px; cursor:grab;
+     border:1.5px dashed var(--c); color:var(--c); background:#fff; user-select:none; touch-action:none; white-space:nowrap; }
+.cp.ok{ background:var(--c); color:#fff; border-style:solid; }
+.cp.atr{ border-color:var(--danger); color:var(--danger); background:#fef2f2; border-style:solid; }
+.cp.drag{ cursor:grabbing; box-shadow:0 6px 16px rgba(0,0,0,.28); z-index:60; position:relative; }
+@media (max-width:760px){ .cd{ min-height:60px; } .sem7{ gap:3px; } }
+
+/* ── Vista Detalle al estilo planilla: tarea · responsable · progreso · inicio · fin ── */
+.gwrap.det{ --left-w:520px; --gcols:1fr 104px 92px 84px 84px; }
+.gwrap.det .lhead{ display:grid; grid-template-columns:var(--gcols); align-items:flex-end; padding:0 0 7px; }
+.gwrap.det .lhead span{ padding:0 9px; }
+.gwrap.det .lhead span:not(:first-child){ text-align:center; }
+.gwrap.det .lrow{ display:grid; grid-template-columns:var(--gcols); gap:0; padding:0; align-items:center; }
+.gwrap.det .lrow > *{ padding:0 9px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.gwrap.det .lrow .nm{ font-weight:600; font-size:12px; }
+.gwrap.det .lrow .nm small{ display:inline; font-size:10px; color:var(--muted); margin-left:5px; }
+.gwrap.det .lrow .rs{ font-size:11px; color:var(--muted); text-align:center; }
+.gwrap.det .lrow .fe{ font-size:11px; text-align:center; font-variant-numeric:tabular-nums; }
+.gwrap.det .lrow.grp .nm{ font-weight:800; color:var(--primary); font-size:12px; }
+.gwrap.det .lrow.grp .car{ font-size:8px; margin-right:5px; }
+.gwrap.det .lrow.grp .dot{ display:inline-block; width:8px; height:8px; border-radius:3px; margin-right:6px; }
+.pg{ position:relative; display:block; height:16px; border-radius:3px; background:#e9edf2; overflow:hidden; }
+.pg i{ position:absolute; left:0; top:0; bottom:0; background:#9aa3ad; }
+.pg i.full{ background:var(--success); }
+.pg b{ position:relative; display:block; text-align:center; font-size:10px; font-weight:700; line-height:16px; color:#1d1d1f; }
+.gwrap.det .rhead .months{ height:16px; }
+.gwrap.det .rhead .months div{ font-size:9px; justify-content:center; padding:0; }
+.gwrap.det .rhead .ticks{ height:14px; }
+.gwrap.det .rhead .ticks div{ font-size:8.5px; }
+.gwrap.det .rhead .ticks.t2{ border-top:none; }
+.gwrap.det .rhead .ticks.t2 div{ font-size:8px; color:rgba(255,255,255,.65); }
+.gwrap.det .bar{ border-radius:3px; box-shadow:none; background:#aab2bc !important; top:5px; height:calc(var(--row-h) - 11px); }
+.gwrap.det .bar .prog{ background:var(--success); border-right:none; }
+.gwrap.det .bar.gbar{ background:#c7ced6 !important; opacity:1; }
+.gwrap.det .bar.gbar .prog{ background:#5fbf92; }
+
 /* Vista resumen: una fila por etapa, un chip por día con los códigos de finca */
 .chd{ position:absolute; top:4px; bottom:4px; border:1.5px solid var(--c); border-radius:5px; background:#fff; color:var(--c);
       font-size:10px; font-weight:800; letter-spacing:.2px; display:flex; flex-direction:column; align-items:center;
@@ -127,6 +243,7 @@ body{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
 .lrow.eta.sub2{ padding-left:20px; }
 .lrow.eta.sub2 .nm{ font-weight:600; font-size:11.5px; color:var(--muted); }
 .chd.tenue{ opacity:.78; }
+.chd:not(.ok){ border-style:dashed; }     /* fecha tentativa */
 .leyenda{ display:flex; gap:13px; align-items:center; flex-wrap:wrap; }
 .leyenda .mb{ display:inline-block; width:15px; height:9px; border-radius:3px; border:1.5px solid; vertical-align:-1px; margin-right:4px; }
 .vacio{ padding:30px; text-align:center; color:var(--muted); }
@@ -165,6 +282,8 @@ body{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
 .chip.ok{ background:#dcfce7; color:#15803d; } .chip.no{ background:#fee2e2; color:#b91c1c; } .chip.w{ background:#fef3c7; color:#92400e; }
 .estado{ font-size:11.5px; color:var(--muted); min-height:16px; margin-bottom:8px; line-height:1.4; }
 .estado.err{ color:var(--danger); font-weight:600; }
+.rolx{ display:inline-block; font-size:9.5px; font-weight:800; padding:2px 7px; border-radius:20px; white-space:nowrap;
+       color:var(--c); background:color-mix(in srgb, var(--c) 13%, #fff); }
 
 table{ width:100%; border-collapse:collapse; font-size:12.5px; }
 th{ background:var(--primary); color:#fff; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; padding:8px; text-align:left; }
@@ -172,13 +291,21 @@ td{ border-bottom:1px solid var(--border); padding:6px 8px; vertical-align:middl
 tbody tr:hover{ background:#f7f9fc; }
 td.num{ font-variant-numeric:tabular-nums; }
 td .del{ all:unset; cursor:pointer; color:var(--danger); font-weight:800; padding:0 5px; }
+th .del{ all:unset; cursor:pointer; font-size:9.5px; line-height:1; margin-left:5px; padding:2px 4px;
+         border-radius:5px; background:rgba(255,255,255,.18); color:#fff; vertical-align:middle; }
+th .del:hover{ background:var(--danger); }
 .tscroll{ max-height:56vh; overflow:auto; }
 .tscroll thead th{ position:sticky; top:0; z-index:2; }
 .sub{ font-size:11px; color:var(--muted); }
 tr.secc td{ background:#eef3f8; font-size:11px; font-weight:800; color:var(--primary); text-transform:uppercase;
             letter-spacing:.4px; padding:6px 10px; }
-tr.secc .pto{ display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:7px; vertical-align:-1px; }
+#fcTabla th small{ display:block; font-size:8.5px; font-weight:700; opacity:.75; text-transform:none; letter-spacing:0; margin-top:2px; }
+#tgTabla .pto, tr.secc .pto{ display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:7px; vertical-align:-1px; }
 .seg button .pto{ display:inline-block; width:7px; height:7px; border-radius:2px; margin-right:6px; vertical-align:1px; }
+.fsel{ font-family:inherit; font-size:11.5px; font-weight:700; color:var(--muted); background:#fff;
+       border:1px solid var(--border); border-radius:7px; padding:6px 8px; max-width:190px; cursor:pointer; }
+.fsel:focus{ outline:none; border-color:var(--primary-light); }
+.fsel.on{ background:var(--primary); color:#fff; border-color:var(--primary); }
 .seg button.on .pto{ box-shadow:0 0 0 1.5px #fff; }
 tr.secc b{ margin-left:8px; font-size:11px; }
 
@@ -186,28 +313,28 @@ tr.secc b{ margin-left:8px; font-size:11px; }
 .cfg{ display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:14px; align-items:start; }
 .cfg .acciones{ display:flex; gap:8px; flex-wrap:wrap; }
 .cfg .ancho{ grid-column:1 / -1; }
-#fcTabla td{ padding:4px 6px; white-space:nowrap; }
-#fcTabla th{ text-align:center; }
-#fcTabla th:first-child, #fcTabla td:first-child{ text-align:left; }
-#fcTabla .fcel{ display:flex; align-items:center; gap:6px; }
-#fcTabla .calc{ display:flex; align-items:center; gap:5px; font-size:10.5px; color:var(--muted); margin-top:3px; margin-left:1px; white-space:nowrap; }
-#fcTabla .calc.ok{ color:var(--success); font-weight:600; }
-#fcTabla .calc.atr{ color:var(--danger); font-weight:600; }
-#fcTabla .calc.vacia{ opacity:.6; }
-#fcTabla .calc b{ font-size:10px; font-weight:800; min-width:22px; }
-#fcTabla input[type=date].mini{ width:104px; padding:3px 5px; font-size:11px; }
-#fcTabla input[type=date].manual{ border-color:var(--primary-light); background:#f3f7fb; }
-#fcTabla input.hecho.mini{ width:12px; height:12px; }
-#fcTabla td{ vertical-align:top; }
-#fcTabla input.hecho{ width:15px; height:15px; accent-color:var(--success); cursor:pointer; flex:0 0 auto; }
-#fcTabla input.hecho:disabled{ cursor:default; opacity:.35; }
-#fcTabla input[type=date]{ padding:5px 6px; border:1.5px solid var(--border); border-radius:6px; font-size:12px; font-family:inherit; background:#fff; color:var(--text); width:122px; }
-#fcTabla input[type=date]:focus{ outline:none; border-color:var(--primary-light); }
-#fcTabla input.ok{ border-color:var(--success); background:#f0fdf4; }
-#fcTabla input.atr{ border-color:var(--danger); background:#fef2f2; }
-#fcTabla .cod{ display:inline-block; min-width:22px; font-size:10px; font-weight:800; color:var(--primary-light); background:#eef3f8; border-radius:4px; padding:1px 4px; margin-right:6px; text-align:center; }
-#fcTabla td.suc{ font-weight:600; }
-#fcTabla td.suc small{ display:block; font-size:10px; font-weight:500; color:var(--muted); margin-left:34px; }
+#fcTabla td, #tgTabla td{ padding:4px 6px; white-space:nowrap; }
+#fcTabla th, #tgTabla th{ text-align:center; }
+#fcTabla th:first-child, #fcTabla td:first-child, #tgTabla th:first-child, #tgTabla td:first-child{ text-align:left; }
+#fcTabla .fcel, #tgTabla .fcel{ display:flex; align-items:center; gap:6px; }
+#fcTabla .calc, #tgTabla .calc{ display:flex; align-items:center; gap:5px; font-size:10.5px; color:var(--muted); margin-top:3px; margin-left:1px; white-space:nowrap; }
+#fcTabla .calc.ok, #tgTabla .calc.ok{ color:var(--success); font-weight:600; }
+#fcTabla .calc.atr, #tgTabla .calc.atr{ color:var(--danger); font-weight:600; }
+#fcTabla .calc.vacia, #tgTabla .calc.vacia{ opacity:.6; }
+#fcTabla .calc b, #tgTabla .calc b{ font-size:10px; font-weight:800; min-width:22px; }
+#fcTabla input[type=date].mini, #tgTabla input[type=date].mini{ width:104px; padding:3px 5px; font-size:11px; }
+#fcTabla input[type=date].manual, #tgTabla input[type=date].manual{ border-color:var(--primary-light); background:#f3f7fb; }
+#fcTabla input.hecho.mini, #tgTabla input.hecho.mini{ width:12px; height:12px; }
+#fcTabla td, #tgTabla td{ vertical-align:top; }
+#fcTabla input.hecho, #tgTabla input.hecho{ width:15px; height:15px; accent-color:var(--success); cursor:pointer; flex:0 0 auto; }
+#fcTabla input.hecho:disabled, #tgTabla input.hecho:disabled{ cursor:default; opacity:.35; }
+#fcTabla input[type=date], #tgTabla input[type=date]{ padding:5px 6px; border:1.5px solid var(--border); border-radius:6px; font-size:12px; font-family:inherit; background:#fff; color:var(--text); width:122px; }
+#fcTabla input[type=date]:focus, #tgTabla input[type=date]:focus{ outline:none; border-color:var(--primary-light); }
+#fcTabla input.ok, #tgTabla input.ok{ border-color:var(--success); background:#f0fdf4; }
+#fcTabla input.atr, #tgTabla input.atr{ border-color:var(--danger); background:#fef2f2; }
+#fcTabla .cod, #tgTabla .cod{ display:inline-block; min-width:22px; font-size:10px; font-weight:800; color:var(--primary-light); background:#eef3f8; border-radius:4px; padding:1px 4px; margin-right:6px; text-align:center; }
+#fcTabla td.suc, #tgTabla td.suc{ font-weight:600; }
+#fcTabla td.suc small, #tgTabla td.suc small{ display:block; font-size:10px; font-weight:500; color:var(--muted); margin-left:34px; }
 .cfg .nota{ font-size:11.5px; color:var(--muted); line-height:1.5; margin:0 0 11px; }
 .apps-list{ display:flex; flex-direction:column; gap:7px; }
 .apps-list .it{ display:flex; align-items:center; gap:9px; font-size:12.5px; }
@@ -250,6 +377,50 @@ tr.secc b{ margin-left:8px; font-size:11px; }
   .gwrap{ max-height:62vh; }
   .f2{ grid-template-columns:1fr; }
 }
+/* ── Tablero ── */
+.tb{ display:flex; flex-direction:column; gap:12px; }
+.kpis{ display:grid; grid-template-columns:repeat(auto-fit,minmax(205px,1fr)); gap:12px; }
+.kpi{ background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow-md); padding:13px 15px; display:flex; align-items:center; gap:13px; }
+.kpi .ico{ width:42px; height:42px; border-radius:12px; display:grid; place-items:center; flex:none; color:#fff; }
+.kpi .big{ font-size:25px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
+.kpi .big small{ font-size:14px; font-weight:700; color:var(--muted); }
+.kpi .cap{ font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); margin-top:5px; }
+.kpi .pie{ font-size:11px; color:var(--muted); margin-top:3px; }
+.kpi .anillo{ position:relative; width:52px; height:52px; flex:none; }
+.kpi .anillo span{ position:absolute; inset:0; display:grid; place-items:center; font-size:12.5px; font-weight:800; }
+.tb2{ display:grid; grid-template-columns:1.1fr 1fr; gap:12px; align-items:start; }
+@media (max-width:1000px){ .tb2{ grid-template-columns:1fr; } }
+.prog{ display:flex; align-items:center; gap:10px; padding:5px 0; }
+.prog .nm{ width:178px; font-size:12px; font-weight:700; display:flex; align-items:center; gap:7px; }
+.prog .nm i{ width:9px; height:9px; border-radius:3px; flex:none; }
+.prog .nm span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.prog .br{ flex:1; min-width:40px; height:9px; background:#eef1f5; border-radius:5px; overflow:hidden; }
+.prog .br i{ display:block; height:100%; border-radius:5px; }
+.prog .vl{ width:94px; text-align:right; font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.prog .vl b{ color:var(--text); font-size:12.5px; }
+.tscroll.alto{ max-height:none; }
+.mapa{ width:100%; border-collapse:collapse; font-size:11.5px; }
+.mapa th{ font-size:9.5px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); font-weight:800; padding:7px 3px; text-align:center; }
+.mapa th:first-child{ text-align:left; padding-left:15px; }
+.mapa td{ padding:3px; text-align:center; border-top:1px solid var(--border); }
+.mapa td:first-child{ text-align:left; padding-left:15px; font-weight:600; white-space:nowrap; }
+.mapa tr:hover td{ background:#f7f9fc; }
+.mapa .cl{ color:var(--muted); font-weight:500; font-size:10.5px; }
+.mapa .pers{ text-align:right; padding-right:15px; font-variant-numeric:tabular-nums; color:var(--muted); }
+.mapa .pers b{ color:var(--text); }
+.cel{ display:inline-block; width:24px; height:15px; border-radius:4px; background:#eef1f5; vertical-align:middle; }
+.cel.atr{ background:#fee2e2; box-shadow:inset 0 0 0 1.5px var(--danger); }
+.leyes{ display:flex; gap:13px; flex-wrap:wrap; font-size:10.5px; color:var(--muted); padding:9px 15px; border-top:1px solid var(--border); }
+.leyes span{ display:inline-flex; align-items:center; gap:5px; }
+.lista{ list-style:none; margin:0; padding:0; }
+.lista li{ display:flex; align-items:center; gap:9px; padding:7px 15px; border-top:1px solid var(--border); font-size:12px; }
+.lista li:first-child{ border-top:none; }
+.lista .fch{ font-size:10.5px; font-weight:800; color:var(--primary-light); width:52px; flex:none; font-variant-numeric:tabular-nums; }
+.lista .qu{ display:flex; gap:5px; flex-wrap:wrap; }
+.lista .qu i{ width:8px; height:8px; border-radius:2px; display:inline-block; }
+.lista .cods{ margin-left:auto; color:var(--muted); font-size:11px; text-align:right; }
+.tbvacio{ padding:16px 15px; color:var(--muted); font-size:12px; }
+
 @media print{
   .hdr, .toolbar, .hint{ display:none !important; }
   .gwrap{ max-height:none; overflow:visible; }
@@ -266,9 +437,9 @@ tr.secc b{ margin-left:8px; font-size:11px; }
     <div class="sub">Parámetros · Cosecha Diaria · Combustible</div>
   </div>
   <div class="tabs" id="tabs">
-    <button data-v="gantt" class="on">Cronograma</button>
+    <button data-v="tab" class="on">Tablero</button>
+    <button data-v="gantt">Cronograma</button>
     <button data-v="asis">Asistentes</button>
-    <button data-v="cfg">Configuración</button>
   </div>
   <div class="spacer"></div>
   <span class="sync" id="sync"></span>
@@ -279,13 +450,18 @@ tr.secc b{ margin-left:8px; font-size:11px; }
 
 <div class="main">
 
+<!-- ══════════ TABLERO ══════════ -->
+<div class="vista" id="v-tab">
+  <div class="tb" id="tbCont"></div>
+</div>
+
 <!-- ══════════ CRONOGRAMA ══════════ -->
-<div class="vista" id="v-gantt">
-  <div class="resumen" id="resumen"></div>
+<div class="vista" id="v-gantt" hidden>
   <div class="toolbar">
     <div class="seg" id="vistaG">
       <span class="cap">Vista</span>
-      <button data-g="resumen" class="on">Resumen</button>
+      <button data-g="cal" class="on">Calendario</button>
+      <button data-g="resumen">Resumen</button>
       <button data-g="detalle">Detalle</button>
     </div>
     <div class="seg" id="modo">
@@ -304,12 +480,19 @@ tr.secc b{ margin-left:8px; font-size:11px; }
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6e6e73" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input type="text" id="q" placeholder="Buscar sucursal…" oninput="render()">
     </div>
+    <select class="fsel" id="fgSuc"  onchange="FG_SUC = this.value; render()"></select>
+    <select class="fsel" id="fgTipo" onchange="FG_TIPO = this.value; render()"></select>
+    <select class="fsel" id="fgEst"  onchange="FG_EST = this.value; render()"></select>
     <button class="btn ghost sm" onclick="hoyScroll()">Hoy</button>
-    <button class="btn sm" onclick="irA('cfg')">Poner fechas</button>
+    <button class="btn ghost sm" onclick="exportarExcel()">Excel</button>
+    <button class="btn ghost sm" onclick="exportarJSON()">Respaldo</button>
+    <button class="btn ghost sm" onclick="document.getElementById('imp').click()">Restaurar</button>
+    <input type="file" id="imp" accept="application/json" hidden onchange="importarJSON(this)">
     <div class="spacer"></div>
   </div>
   <div class="card">
-    <div class="gwrap" id="gwrap"><div class="left" id="left"></div><div class="right" id="right"></div></div>
+    <div class="gwrap" id="gwrap" hidden><div class="left" id="left"></div><div class="right" id="right"></div></div>
+    <div class="cal" id="cal"></div>
     <div class="hint" id="hint"></div>
   </div>
 </div>
@@ -349,11 +532,9 @@ tr.secc b{ margin-left:8px; font-size:11px; }
     <div class="panel">
       <h4>Asistentes <span class="n" id="aResumen"></span></h4>
       <div class="bd" style="padding:11px 15px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <div class="seg" id="aVista">
-          <button data-t="ses" class="on">Esta sesión</button>
-          <button data-t="todos">Todos</button>
-        </div>
         <div class="seg" id="aApp"></div>
+        <select class="fsel" id="aFSuc" onchange="FILTRO_SUC = this.value; pintarAsis()"></select>
+        <select class="fsel" id="aFRol" onchange="FILTRO_ROL = this.value; pintarAsis()"></select>
         <div class="search" style="flex:0 1 180px;">
           <input type="text" id="aQ" placeholder="Buscar persona…" oninput="pintarAsis()">
         </div>
@@ -362,30 +543,6 @@ tr.secc b{ margin-left:8px; font-size:11px; }
       </div>
       <div class="tscroll"><table id="aTabla"></table></div>
     </div>
-  </div>
-</div>
-
-<!-- ══════════ CONFIGURACIÓN ══════════ -->
-<div class="vista" id="v-cfg" hidden>
-  <div class="cfg">
-
-
-    <div class="panel ancho">
-      <h4>Fechas por sucursal <span class="n" id="fcResumen"></span></h4>
-      <div class="bd" style="padding:11px 15px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-        <div class="search" style="flex:0 1 200px;">
-          <input type="text" id="fcQ" placeholder="Buscar sucursal…" oninput="pintarFechas()">
-        </div>
-        <div class="spacer" style="flex:1"></div>
-        <button class="btn ghost sm" onclick="exportarExcel()">Excel</button>
-        <button class="btn ghost sm" onclick="exportarJSON()">Respaldo</button>
-        <button class="btn ghost sm" onclick="document.getElementById('imp').click()">Restaurar</button>
-        <input type="file" id="imp" accept="application/json" hidden onchange="importarJSON(this)">
-      </div>
-      <div class="tscroll"><table id="fcTabla"></table></div>
-    </div>
-
-
   </div>
 </div>
 
@@ -449,6 +606,30 @@ tr.secc b{ margin-left:8px; font-size:11px; }
   </div>
 </div>
 
+<!-- Trabajo nuevo -->
+<div class="ovl" id="ovlTr" hidden onclick="if(event.target===this) cerrarTrabajo()">
+  <div class="modal" style="max-width:420px">
+    <h3 id="trTit">Trabajo nuevo</h3>
+    <div class="bd">
+      <div class="f"><label>Nombre</label>
+        <input type="text" id="trNom" maxlength="40" placeholder="Pruebas de recepción"
+               onkeydown="if(event.key==='Enter'){event.preventDefault(); crearTrabajo();}"></div>
+      <div class="f"><label>Tipo de trabajo</label><select id="trTipo"></select></div>
+      <div class="f"><label>Aplicación</label><select id="trApp"></select></div>
+      <div class="f" style="margin-bottom:0"><label>Alcance</label>
+        <select id="trAlc">
+          <option value="gen">General — una sola fecha</option>
+          <option value="suc">Por campamento — una fecha en cada finca</option>
+        </select></div>
+    </div>
+    <div class="ft">
+      <div class="spacer"></div>
+      <button class="btn ghost sm" onclick="cerrarTrabajo()">Cancelar</button>
+      <button class="btn sm" onclick="crearTrabajo()">Agregar</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -482,14 +663,92 @@ const APPS_BASE = [
    Es lo que ordena el cronograma, las columnas de Configuración y las casillas de Asistentes. */
 function pistas(){
   const out = [];
-  APPS.forEach(a => (a.mods && a.mods.length ? a.mods : [null]).forEach(m => out.push({
-    key: m ? `${a.id}:${m.id}` : a.id,
-    app: a.id, mod: m ? m.id : null,
-    nom: m ? m.nom : a.nom,
-    grupo: m ? a.nom : '',
-    color: m ? (m.color || a.color) : a.color,
-  })));
-  return out;
+  appsOrdenadas().forEach(a => {
+    const mods = a.mods || [];
+    const base = mods.filter(m => !m.extra);
+    // los trabajos agregados a mano van después de lo de fábrica, nunca en su lugar;
+    // una aplicación que no es de fábrica (General) solo existe por ellos
+    const propia = APPS_BASE.some(b => b.id === a.id);
+    (base.length ? base : (propia ? [null] : [])).concat(mods.filter(m => m.extra)).forEach(m => {
+      const tipo = m && m.extra ? tipoDeMod(m.id) : 'cap';
+      out.push({
+        key: m ? `${a.id}:${m.id}` : a.id,
+        app: a.id, mod: m ? m.id : null,
+        nom: m ? m.nom : a.nom,
+        grupo: m ? a.nom : '',
+        color: TIPOS[tipo].color || (m ? (m.color || a.color) : a.color),
+        tipo,
+        extra: !!(m && m.extra),
+        general: !!(m && m.general),
+      });
+    });
+  });
+  // dentro de cada aplicación manda el orden que puso el usuario
+  return out.sort((p, q) => idxEn(ORDEN.pistas[p.app], p.key) - idxEn(ORDEN.pistas[q.app], q.key));
+}
+
+/* Qué clase de trabajo es cada columna. La capacitación toma el color de su
+   aplicación; las pruebas y la salida a producción tienen color propio. */
+const TIPOS = {
+  cap:{ nom:'Capacitación',                 corto:'Capacitación',  color:null },
+  dev:{ nom:'Pruebas con desarrollador',    corto:'Pruebas dev',   color:'#7c3aed' },
+  qa :{ nom:'Pruebas en QA',                corto:'QA',            color:'#0ea5e9' },
+  prd:{ nom:'Salida a producción',          corto:'Producción',    color:'#10b981' },
+  ope:{ nom:'Capacitación a operativos',    corto:'Operativos',    color:'#1a3a5c' },
+  bio:{ nom:'Capacitación a biólogos',      corto:'Biólogos',      color:'#00b4d8' },
+  pmt:{ nom:'Capacitación a parametristas', corto:'Parametristas', color:'#f59e0b' },
+};
+const tipoNom = k => (TIPOS[k] || TIPOS.cap).nom;
+
+/* El rol del capacitado sale del cargo de RRHH; sirve para la cobertura por rol */
+const ROLES = {
+  ope:{ nom:'Operativos',      color:'#1a3a5c' },
+  bio:{ nom:'Biólogos',        color:'#00b4d8' },
+  pmt:{ nom:'Parametristas',   color:'#f59e0b' },
+  adm:{ nom:'Administrativos', color:'#7c3aed' },
+};
+const rolDe = a => {
+  const c = String(a && a.cargo || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (/parametr/.test(c)) return 'pmt';
+  if (/biolog/.test(c)) return 'bio';
+  if (/jefe|admin|asist|superv|coordin|gerent|analist|contab|sistema|secret|rrhh|compras/.test(c)) return 'adm';
+  return 'ope';
+};
+const rolNom = k => (ROLES[k] || ROLES.ope).nom;
+/* El tipo viaja dentro del id del módulo: com:xqa_pruebasrec */
+const tipoDeMod = mod => { const m = /^x([a-z]{2,3})_/.exec(String(mod || '')); return m && TIPOS[m[1]] ? m[1] : 'cap'; };
+
+/* Un trabajo agregado a mano lleva el módulo con una x delante: com:xpruebas */
+const esExtra = mod => /^x/.test(String(mod || ''));
+/* El módulo no viaja a D1 en columna propia: se recupera del id (com-rec-s13) */
+const modDeId = id => {
+  const m = /^[a-z0-9]+-([a-z0-9_]+)-(?:s\d+|g)$/i.exec(String(id || ''));
+  return m && !['sop','seg'].includes(m[1]) ? m[1] : null;
+};
+/* Las columnas propias se rearman con lo que hay en el plan, para que todos vean lo mismo */
+function sincronizarExtras(){
+  // lo que se quitó a mano no se vuelve a armar: sus filas se retiran (y se borran de D1)
+  TAREAS.filter(t => esExtra(t.mod) && BORRADAS[`${t.app}:${t.mod}`]).forEach(v => {
+    TAREAS = TAREAS.filter(t => t.id !== v.id);
+    borrarActividadD1(v.id);
+  });
+  const vistos = new Map();
+  TAREAS.forEach(t => {
+    if (!esExtra(t.mod)) return;
+    vistos.set(`${t.app}:${t.mod}`, { nom:t.nom || 'Trabajo', general:t.suc == null });
+  });
+  vistos.forEach(({ nom, general }, key) => {
+    const [aid, mid] = key.split(':');
+    let a = APPS.find(x => x.id === aid);
+    if (!a){ a = { id:aid, nom:aid === 'gen' ? 'General' : aid, color:'#64748b', mods:[] }; APPS.push(a); }
+    a.mods = a.mods || [];
+    const m = a.mods.find(x => x.id === mid);
+    if (m){ m.nom = nom; m.extra = true; m.general = general; }
+    else a.mods.push({ id:mid, nom, color:a.color, extra:true, general });
+  });
+  // lo que ya no tiene actividades se retira: alguien lo borró desde otro equipo
+  APPS.forEach(a => { if (a.mods) a.mods = a.mods.filter(m => !m.extra || vistos.has(`${a.id}:${m.id}`)); });
+  APPS = APPS.filter(a => APPS_BASE.some(b => b.id === a.id) || (a.mods || []).length);
 }
 const pistaNom = k => { const p = pistas().find(x => x.key === k); return p ? (p.grupo ? `${p.grupo} · ${p.nom}` : p.nom) : '—'; };
 const pistaDe = t => t.mod ? `${t.app}:${t.mod}` : t.app;
@@ -527,13 +786,42 @@ const SUC_BASE = [
 ];
 
 let APPS = [], SUCS = [], TAREAS = [], ASIS = [];
-let ZOOM = 'dia', MODO = 'app', VISTA_G = 'resumen', SEL = null, EDIT_ID = null;
-let COLAPSADOS = {}, SRC_SUC = 'local';
-let TOKEN = null, USUARIO = null, FICHA = null, VISTA_ASIS = 'ses', MODO_LECTURA = false;
-let FILTRO_APP = '';                 // '' = las tres aplicaciones
+let ZOOM = 'dia', MODO = 'app', VISTA_G = 'cal', SEL = null, EDIT_ID = null;
+let COLAPSADOS = {}, ABIERTAS = {}, SRC_SUC = 'local';
+/* Actividades quitadas a mano: no vuelven aunque sus filas sigan en D1 */
+let BORRADAS = {};
+/* El orden en que se ven las aplicaciones y, dentro de cada una, sus actividades */
+let ORDEN = { apps:[], pistas:{} };
+const idxEn = (arr, v) => { const i = (arr || []).indexOf(v); return i < 0 ? 999 : i; };
+const appsOrdenadas = () => APPS.slice().sort((a, b) => idxEn(ORDEN.apps, a.id) - idxEn(ORDEN.apps, b.id));
 
-const PX = { dia:44, semana:14, mes:5 };   // el día ancho para que quepan los códigos de finca
-const rowH = () => VISTA_G === 'resumen' ? 44 : 28;
+/* Subir o bajar una aplicación */
+function moverApp(id, dir){
+  const ids = appsOrdenadas().map(a => a.id);
+  const i = ids.indexOf(id), j = i + dir;
+  if (i < 0 || j < 0 || j >= ids.length) return;
+  ids.splice(j, 0, ids.splice(i, 1)[0]);
+  ORDEN.apps = ids; guardar(); render();
+}
+/* Subir o bajar una actividad dentro de su aplicación */
+function moverPistaOrden(key, dir){
+  const aid = String(key).split(':')[0];
+  const keys = pistas().filter(p => p.app === aid).map(p => p.key);
+  const i = keys.indexOf(key), j = i + dir;
+  if (i < 0 || j < 0 || j >= keys.length) return;
+  keys.splice(j, 0, keys.splice(i, 1)[0]);
+  ORDEN.pistas[aid] = keys; guardar(); render();
+}
+let TOKEN = null, USUARIO = null, FICHA = null, MODO_LECTURA = false;
+let FILTRO_APP = '';                 // '' = las tres aplicaciones
+let FILTRO_SUC = '';                 // '' = todos los campamentos
+let FG_SUC = '', FG_TIPO = '', FG_EST = '';   // filtros rápidos del cronograma
+let FILTRO_ROL = '';                 // '' = todos los roles
+
+const PX     = { dia:46, semana:14, mes:5 };   // Resumen: el día justo para el código de la finca
+const PX_DET = { dia:30,  semana:11, mes:4 };  // Detalle: planilla clásica, barras por tarea
+const fmtN = s => s ? s.split('-').reverse().join('/') : '';   // 2026-11-16 → 16/11/2026
+const rowH = () => VISTA_G === 'resumen' ? 46 : 28;
 /* Código corto de la finca; si D1 no lo trae, se arma con las letras del nombre */
 const sucCod = id => {
   const s = suc(+id);
@@ -542,6 +830,7 @@ const sucCod = id => {
 };
 const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const DIAS  = ['D','L','M','M','J','V','S'];
+const SEM_L = ['dom','lun','mar','mié','jue','vie','sáb'];
 
 /* ══════════════ Fechas (UTC) ══════════════ */
 const s2d = s => { const [y,m,d] = s.split('-').map(Number); return Date.UTC(y, m-1, d); };
@@ -575,13 +864,19 @@ const sucCl  = id => id == null ? 'General' : (suc(+id)?.cluster || 'Sin cluster
 const lugarNom = id => (LUGARES_EXTRA.find(l => l.id === id) || {}).nom || sucNom(id);
 const tarea = id => TAREAS.find(t => t.id === id);
 
+/* Fincas que no entran en el plan de capacitaciones */
+const FUERA_PLAN = ['solcamaron'];
+const enElPlan = nom => !FUERA_PLAN.includes(String(nom || '').toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '').trim());
+
 async function cargarSucursales(){
-  SUCS = SUC_BASE.map(s => ({...s}));
+  SUCS = SUC_BASE.filter(s => enElPlan(s.nom)).map(s => ({...s}));
   try{
     const r = await fetch(`${WORKER}/db/sucursales`);
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
-    const rows = (d.data || d || []).filter(s => s.cluster && !NO_GRANJA.includes(s.cluster) && !/^Matriz/i.test(s.nombre));
+    const rows = (d.data || d || []).filter(s => s.cluster && !NO_GRANJA.includes(s.cluster)
+        && !/^Matriz/i.test(s.nombre) && enElPlan(s.nombre));
     if (rows.length){ SUCS = rows.map(s => ({ id:s.id, nom:s.nombre, cluster:s.cluster, codigo:s.codigo || '' })); SRC_SUC = 'D1'; }
   }catch(e){ SRC_SUC = 'local'; }
   SUCS.sort((a,b) => a.cluster.localeCompare(b.cluster) || a.nom.localeCompare(b.nom));
@@ -604,7 +899,8 @@ function planBase(){
   return T;
 }
 function guardar(){
-  try{ localStorage.setItem(LS, JSON.stringify({ apps:APPS, tareas:TAREAS, colapsados:COLAPSADOS, modo:MODO, vista:VISTA_G, zoom:ZOOM })); }
+  try{ localStorage.setItem(LS, JSON.stringify({ apps:APPS, tareas:TAREAS, colapsados:COLAPSADOS, abiertas:ABIERTAS,
+    borradas:BORRADAS, orden:ORDEN, modo:MODO, vista:VISTA_G, zoom:ZOOM })); }
   catch(e){ toast('No se pudo guardar en este navegador', true); }
 }
 function estado(t){
@@ -618,9 +914,16 @@ function estado(t){
 const EST_NOM = { pend:'Pendiente', curso:'En curso', list:'Hecha', atr:'Atrasada' };
 
 /* ══════════════ Filtros y agrupación ══════════════ */
+/* Hechas, pendientes o atrasadas: lo que ofrece el filtro de estado */
+const estadoCorto = t => (t.pct || 0) >= 100 ? 'list' : (estado(t) === 'atr' ? 'atr' : 'pend');
+const tipoDe = t => tipoDeMod(t.mod);
+
 function visibles(){
   const q = document.getElementById('q').value.trim().toLowerCase();
-  const conDia = TAREAS.filter(conFecha);
+  let conDia = TAREAS.filter(conFecha);
+  if (FG_SUC)  conDia = conDia.filter(t => String(t.suc) === FG_SUC);
+  if (FG_TIPO) conDia = conDia.filter(t => tipoDe(t) === FG_TIPO);
+  if (FG_EST)  conDia = conDia.filter(t => estadoCorto(t) === FG_EST);
   if (!q) return conDia;
   return conDia.filter(t =>
     [t.nom, t.resp, t.aud, t.not, app(t.app).nom, sucNom(t.suc), sucCl(t.suc), sucCod(t.suc), etapaNom(t.etapa || 'cap')]
@@ -657,32 +960,171 @@ function grupos(vis){
   return gs;
 }
 
+/* ══════════════ Calendario ══════════════ */
+const MESES_L = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio',
+                 'Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+/* Cada día es una celda y cada visita una ficha con el código de la finca:
+   llena = hecha, punteada = tentativa, roja = atrasada. Se arrastra a otro día. */
+function pintarCalendario(vis){
+  const cont = document.getElementById('cal'); if (!cont) return;
+  const h = hoy(), PS = pistas(), orden = PS.map(p => p.key);
+  const ts = vis.filter(conFecha);
+  let min = h, max = addD(h, 13);
+  ts.forEach(t => { min = Math.min(min, s2d(t.ini)); max = Math.max(max, s2d(t.fin)); });
+
+  const porDia = new Map();
+  ts.forEach(t => {
+    for (let d = s2d(t.ini); d <= s2d(t.fin); d = addD(d, 1)){
+      if (!porDia.has(d)) porDia.set(d, []);
+      porDia.get(d).push(t);
+    }
+  });
+
+  let html = '', y = new Date(min).getUTCFullYear(), m = new Date(min).getUTCMonth();
+  const yf = new Date(max).getUTCFullYear(), mf = new Date(max).getUTCMonth();
+  while (y * 12 + m <= yf * 12 + mf){
+    const desde = lunes(Date.UTC(y, m, 1)), hasta = addD(lunes(Date.UTC(y, m + 1, 0)), 6);
+    let celdas = '', hechas = 0, total = 0;
+    for (let d = desde; d <= hasta; d = addD(d, 1)){
+      if (!esHabilD(d)) continue;                 // ni sábados ni domingos
+      const dia = new Date(d), fuera = dia.getUTCMonth() !== m, we = false;
+      const lote = (porDia.get(d) || []).slice()
+        .sort((a, b) => orden.indexOf(pistaDe(a)) - orden.indexOf(pistaDe(b)));
+      if (!fuera){ total += lote.length; hechas += lote.filter(t => (t.pct || 0) >= 100).length; }
+      const cps = lote.map(t => {
+        const p = PS.find(x => x.key === pistaDe(t)) || { color:'#94a3b8' };
+        const ok = (t.pct || 0) >= 100, atr = !ok && estado(t) === 'atr';
+        const donde = t.suc == null ? 'General' : sucNom(t.suc);
+        return `<span class="cp ${ok ? 'ok' : ''} ${atr ? 'atr' : ''}" data-id="${t.id}" style="--c:${p.color}"
+                      ondblclick="abrir('${t.id}')"
+                      title="${esc(donde)} · ${esc(pistaNom(pistaDe(t)))}${ok ? ' · hecha' : (atr ? ' · atrasada' : '')}">${
+                 esc(t.suc == null ? 'GEN' : sucCod(t.suc))}</span>`;
+      }).join('');
+      celdas += `<div class="cd ${fuera ? 'fuera' : ''} ${we ? 'we' : ''} ${d === h ? 'hoy' : ''}" data-f="${d2s(d)}">
+                   <span class="n">${dia.getUTCDate()}</span><div class="cps">${cps}</div></div>`;
+    }
+    // un mes sin nada no ocupa pantalla, salvo que sea el de hoy
+    if (total || (new Date(h).getUTCMonth() === m && new Date(h).getUTCFullYear() === y))
+      html += `<div class="mes">
+        <h5>${MESES_L[m]} ${y}<span class="ln"></span><small>${total ? `${hechas} de ${total} hechas` : 'sin visitas'}</small></h5>
+        <div class="sem7">${['Lun','Mar','Mié','Jue','Vie'].map(x => `<div class="dsem">${x}</div>`).join('')}</div>
+        <div class="sem7">${celdas}</div>
+      </div>`;
+    m++; if (m > 11){ m = 0; y++; }
+  }
+  cont.innerHTML = html;
+  conectarCal();
+}
+
+/* Clic marca la visita, doble clic la abre, arrastrar la cambia de día */
+function conectarCal(){
+  document.querySelectorAll('#cal .cp[data-id]').forEach(el => {
+    let st = null;
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      try{ el.setPointerCapture(e.pointerId); }catch(x){}
+      st = { x:e.clientX, y:e.clientY, movio:false };
+    });
+    el.addEventListener('pointermove', e => {
+      if (!st) return;
+      if (!st.movio && Math.abs(e.clientX - st.x) + Math.abs(e.clientY - st.y) > 5){
+        st.movio = true; el.classList.add('drag');
+      }
+      if (!st.movio) return;
+      el.style.transform = `translate(${e.clientX - st.x}px, ${e.clientY - st.y}px)`;
+      const c = celdaBajo(e.clientX, e.clientY, el);
+      document.querySelectorAll('#cal .cd.sobre').forEach(x => x.classList.remove('sobre'));
+      if (c) c.classList.add('sobre');
+    });
+    el.addEventListener('pointerup', e => {
+      if (!st) return;
+      const movio = st.movio; st = null;
+      el.classList.remove('drag'); el.style.transform = '';
+      document.querySelectorAll('#cal .cd.sobre').forEach(x => x.classList.remove('sobre'));
+      const t = tarea(el.dataset.id); if (!t) return;
+      if (!movio){ marcarHecho(t.id, (t.pct || 0) < 100); return; }
+      const c = celdaBajo(e.clientX, e.clientY, el);
+      if (c && c.dataset.f && c.dataset.f !== t.ini) moverTarea(t.id, c.dataset.f);
+      else render();
+    });
+  });
+}
+function celdaBajo(x, y, el){
+  el.style.visibility = 'hidden';
+  const bajo = document.elementFromPoint(x, y);
+  el.style.visibility = '';
+  return bajo && bajo.closest ? bajo.closest('.cd') : null;
+}
+
 /* ══════════════ Render del Gantt ══════════════ */
 function render(){
   resumen();
+  pintarFiltrosG();
   const vis = visibles();
   const left = document.getElementById('left'), right = document.getElementById('right');
-  document.getElementById('modo').style.display = VISTA_G === 'resumen' ? 'none' : '';
+  const esCal = VISTA_G === 'cal';
+  [...document.querySelectorAll('#vistaG button')].forEach(b => b.classList.toggle('on', b.dataset.g === VISTA_G));
+  document.getElementById('gwrap').hidden = esCal;
+  document.getElementById('cal').hidden = !esCal;
+  document.getElementById('zoom').style.display = esCal ? 'none' : '';
+  document.getElementById('modo').style.display = (esCal || VISTA_G === 'resumen') ? 'none' : '';
+  if (esCal){ pintarCalendario(vis); document.getElementById('hint').innerHTML = ''; return; }
   document.documentElement.style.setProperty('--row-h', rowH() + 'px');
 
-  if (!vis.length){
+  // en Resumen el árbol se dibuja siempre: es donde se ponen las fechas
+  if (!vis.length && VISTA_G !== 'resumen'){
     const sinFecha = TAREAS.length && !TAREAS.some(conFecha);
     left.innerHTML = `<div class="lhead"><span>Etapa</span></div>`;
     right.innerHTML = `<div class="vacio">${sinFecha
-      ? '<button class="btn" onclick="irA(&quot;cfg&quot;)">Poner fechas</button>'
+      ? ''
       : ''}</div>`;
     return;
   }
 
   const m = marcoTiempo();
-  const { lh, rh, nFilas, titulo } = VISTA_G === 'resumen' ? cuerpoResumen(m, vis) : cuerpoDetalle(m, vis);
+  const { lh, rh, nFilas, alto, titulo } = VISTA_G === 'resumen' ? cuerpoResumen(m, vis) : cuerpoDetalle(m, vis);
 
-  left.innerHTML = `<div class="lhead"><span>${titulo}</span><span class="c2">Avance</span></div>` + lh;
-  right.innerHTML = `<div class="rhead" style="width:${m.W}px"><div class="months">${m.meses}</div><div class="ticks">${m.ticks}</div></div>
-     <div class="rbody" style="width:${m.W}px;height:${nFilas*rowH()}px"><div class="grid">${m.grid}</div>${m.tl}${rh}</div>`;
+  const planilla = VISTA_G === 'detalle';
+  const gw = document.getElementById('gwrap');
+  if (gw && gw.classList){ gw.classList.toggle('det', planilla); gw.classList.toggle('res', VISTA_G === 'resumen'); }
+  left.innerHTML = (planilla
+      ? `<div class="lhead"><span>Tarea</span><span>Responsable</span><span>Progreso</span><span>Inicio</span><span>Fin</span></div>`
+      : VISTA_G === 'resumen'
+        ? `<div class="lhead"><span>${titulo}</span><span>Inicio</span><span>Fin</span><span>Avance</span></div>`
+        : `<div class="lhead"><span>${titulo}</span><span class="c2">Avance</span></div>`) + lh;
+  right.innerHTML = `<div class="rhead" style="width:${m.W}px"><div class="months">${m.meses}</div><div class="ticks">${m.ticks}</div>${
+       m.ticks2 ? `<div class="ticks t2">${m.ticks2}</div>` : ''}</div>
+     <div class="rbody" style="width:${m.W}px;height:${alto || nFilas*rowH()}px"><div class="grid">${m.grid}</div>${m.tl}${rh}</div>`;
 
   conectarDrag();
   document.getElementById('hint').innerHTML = '';
+}
+
+/* Los tres selectores de arriba: campamento, tipo de trabajo y estado */
+function pintarFiltrosG(){
+  const fs = document.getElementById('fgSuc'), ft = document.getElementById('fgTipo'), fe = document.getElementById('fgEst');
+  if (!fs || !ft || !fe) return;
+  const firmaS = SUCS.map(s => s.id).join(',');
+  if (fs.dataset.sucs !== firmaS){
+    fs.innerHTML = `<option value="">Todos los campamentos</option>` + opcionesSuc(null, false);
+    fs.dataset.sucs = firmaS;
+  }
+  const usados = [...new Set(pistas().map(p => p.tipo))];
+  const firmaT = usados.join(',');
+  if (ft.dataset.tipos !== firmaT){
+    ft.innerHTML = `<option value="">Todos los trabajos</option>` +
+      usados.map(k => `<option value="${k}">${esc(tipoNom(k))}</option>`).join('');
+    ft.dataset.tipos = firmaT;
+  }
+  if (!fe.dataset.listo){
+    fe.innerHTML = `<option value="">Todos los estados</option>
+      <option value="pend">Pendientes</option><option value="atr">Atrasadas</option><option value="list">Hechas</option>`;
+    fe.dataset.listo = '1';
+  }
+  [[fs, FG_SUC], [ft, FG_TIPO], [fe, FG_EST]].forEach(([el, v]) => {
+    el.value = v; el.classList.toggle('on', !!v);
+  });
 }
 
 /* Primer día del cronograma: el lunes de la semana en que arranca el plan
@@ -694,6 +1136,40 @@ function iniEscala(){
 }
 
 /* Escala de tiempo compartida por las dos vistas */
+/* El cronograma no muestra sábados ni domingos: la escala va de hábil en hábil */
+let ESCALA = { dias:[], idx:new Map() };
+const esHabilD = t => ![0,6].includes(dow(t));
+const idxDia = t => {
+  if (ESCALA.idx.has(t)) return ESCALA.idx.get(t);
+  let d = t, n = 0;                       // si cae en fin de semana, vale el lunes siguiente
+  while (!ESCALA.idx.has(d) && n++ < 6) d = addD(d, 1);
+  while (!ESCALA.idx.has(d) && n++ < 400) d = addD(d, -1);
+  return ESCALA.idx.has(d) ? ESCALA.idx.get(d) : 0;
+};
+/* Correr n días hábiles desde una fecha (n puede ser negativo) */
+function sumaHabiles(t, n){
+  let d = t, paso = n < 0 ? -1 : 1;
+  for (let k = 0; k < Math.abs(n); k++){ do { d = addD(d, paso); } while (!esHabilD(d)); }
+  while (!esHabilD(d)) d = addD(d, paso);
+  return d;
+}
+
+/* Lo que haya quedado un sábado o un domingo pasa al lunes: ya no hay esos días */
+function corregirFinde(){
+  const tocadas = TAREAS.filter(t => conFecha(t) && (!esHabilD(s2d(t.ini)) || !esHabilD(s2d(t.fin))));
+  tocadas.forEach(t => {
+    let i = s2d(t.ini);
+    const dur = Math.round((s2d(t.fin) - i) / DAY);
+    while (!esHabilD(i)) i = addD(i, 1);
+    t.ini = d2s(i);
+    let f = addD(i, Math.max(0, dur));
+    while (!esHabilD(f) && f > i) f = addD(f, -1);
+    t.fin = d2s(Math.max(f, i));
+  });
+  if (tocadas.length){ guardar(); if (TOKEN) guardarActividades(tocadas); }
+  return tocadas.length;
+}
+
 function marcoTiempo(){
   let max = -Infinity;
   TAREAS.filter(conFecha).forEach(t => { max = Math.max(max, s2d(t.tipo === 'hito' ? t.ini : t.fin)); });
@@ -701,112 +1177,208 @@ function marcoTiempo(){
   // El cronograma arranca en la semana de la primera actividad, sin semanas vacías delante
   const ini = iniEscala();
   const fin = addD(lunes(max), 6);
-  const nD = Math.round((fin - ini)/DAY) + 1, px = PX[ZOOM], W = Math.max(nD*px, 400);
-  const x = t => (t - ini)/DAY * px;
+  const dias = [];
+  for (let d = ini; d <= fin; d = addD(d, 1)) if (esHabilD(d)) dias.push(d);
+  ESCALA = { dias, idx:new Map(dias.map((d, i) => [d, i])) };
+  const nD = dias.length, px = (VISTA_G === 'detalle' ? PX_DET : PX)[ZOOM], W = Math.max(nD*px, 400);
+  const x = t => idxDia(t) * px;
 
+  const planilla = VISTA_G === 'detalle' && ZOOM === 'dia';
   let meses = '', k = 0;
-  while (k < nD){
-    const t = addD(ini, k), d = new Date(t);
-    const finMes = Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+1, 0);
-    const n = Math.min(Math.round((finMes - t)/DAY) + 1, nD - k);
-    meses += `<div style="width:${n*px}px">${n*px > 44 ? (MESES[d.getUTCMonth()] + ' ' + d.getUTCFullYear()).toUpperCase() : ''}</div>`;
-    k += n;
-  }
-  let ticks = '';
-  if (ZOOM === 'dia'){
-    for (let i = 0; i < nD; i++){
-      const t = addD(ini, i), we = dow(t) === 0 || dow(t) === 6;
-      ticks += `<div class="${we ? 'we' : ''}" style="width:${px}px">${DIAS[dow(t)]}&nbsp;${new Date(t).getUTCDate()}</div>`;
+  if (planilla){
+    // Una celda por semana, como en la planilla: lun, 16/11/2026
+    while (k < nD){
+      const t = dias[k], sem = lunes(t);
+      let n = 0; while (k + n < nD && lunes(dias[k + n]) === sem) n++;
+      meses += `<div style="width:${n*px}px">${n*px > 52 ? esc(SEM_L[dow(t)] + ', ' + fmtN(d2s(t))) : ''}</div>`;
+      k += n;
     }
   } else {
-    for (let i = 0; i < nD; i += 7){
-      const t = addD(ini, i), w = Math.min(7, nD - i)*px;
-      ticks += `<div style="width:${w}px">${w > 28 ? fmt(d2s(t)) : ''}</div>`;
+    while (k < nD){
+      const d = new Date(dias[k]), mes = d.getUTCMonth();
+      let n = 0; while (k + n < nD && new Date(dias[k + n]).getUTCMonth() === mes) n++;
+      meses += `<div style="width:${n*px}px">${n*px > 44 ? (MESES[mes] + ' ' + d.getUTCFullYear()).toUpperCase() : ''}</div>`;
+      k += n;
     }
   }
-  let grid = '';
-  if (ZOOM === 'dia') for (let i = 0; i < nD; i++){ const t = addD(ini, i); if (dow(t) === 0 || dow(t) === 6) grid += `<div class="we" style="left:${x(t)}px;width:${px}px"></div>`; }
-  for (let i = 0; i < nD; i += 7){ const t = addD(ini, i); grid += `<div class="vl ${new Date(t).getUTCDate() <= 7 ? 'm' : ''}" style="left:${x(t)}px"></div>`; }
+  let ticks = '', ticks2 = '';
+  if (planilla){
+    dias.forEach(t => {
+      ticks  += `<div style="width:${px}px">${String(new Date(t).getUTCDate()).padStart(2, '0')}</div>`;
+      ticks2 += `<div style="width:${px}px">${DIAS[dow(t)]}</div>`;
+    });
+  } else if (ZOOM === 'dia'){
+    dias.forEach(t => {
+      ticks += `<div style="width:${px}px">${DIAS[dow(t)]}&nbsp;${new Date(t).getUTCDate()}</div>`;
+    });
+  } else {
+    for (let i = 0; i < nD; i += 5){
+      const w = Math.min(5, nD - i)*px;
+      ticks += `<div style="width:${w}px">${w > 28 ? fmt(d2s(dias[i])) : ''}</div>`;
+    }
+  }
+  let grid = '';   // una raya al empezar cada semana; los fines de semana ya no existen
+  dias.forEach((t, i) => { if (dow(t) === 1 || i === 0) grid += `<div class="vl m" style="left:${i*px}px"></div>`; });
 
   const h = hoy();
-  const tl = (h >= ini && h <= fin) ? `<div class="today" style="left:${x(h) + px/2}px"></div>` : '';
-  return { ini, fin, nD, px, W, x, meses, ticks, grid, tl };
+  // La línea se para al comienzo del día de hoy; si hoy es sábado o domingo, en el filo del lunes
+  const tl = (h >= ini && h <= fin) ? `<div class="today ${esHabilD(h) ? '' : 'finde'}" style="left:${x(h)}px"></div>` : '';
+  return { ini, fin, nD, px, W, x, meses, ticks, ticks2, grid, tl };
 }
 
-/* ── Vista Resumen: una fila por aplicación (capacitación) más soporte y seguimiento;
-      en cada día, los códigos de las fincas que tocan ── */
+/* ── Vista Resumen: aplicación › actividad › finca. Cada nivel se despliega y
+      la fecha de cada finca se pone aquí mismo ── */
+/* La barra de una fila: del primer día al último, con lo hecho en tono sólido */
+function barraDe(ts, color, nom, m){
+  const { x, px } = m;
+  const conF = ts.filter(conFecha);
+  if (!conF.length) return '';
+  const gi = Math.min(...conF.map(t => s2d(t.ini))), gf = Math.max(...conF.map(t => s2d(t.fin)));
+  const hechas = conF.filter(t => (t.pct || 0) >= 100).length;
+  const pct = Math.round(hechas * 100 / conF.length);
+  const atr = conF.some(t => estado(t) === 'atr');
+  const w = Math.max(x(gf) - x(gi) + px - 2, 10);
+  return `<div class="bar res ${atr ? 'atr' : ''}" style="left:${x(gi) + 1}px;width:${w}px;--c:${color}"
+               title="${esc(nom)} · ${esc(fmt(d2s(gi)))} → ${esc(fmt(d2s(gf)))} · ${hechas} de ${conF.length} hechas">
+            <i style="width:${pct}%"></i></div>`;
+}
+
+function abrirPista(k){ ABIERTAS[k] = !ABIERTAS[k]; guardar(); render(); }
+
+/* Primer y último día de un conjunto de actividades, para las columnas Inicio y Fin */
+function extremos(ts){
+  const c = ts.filter(conFecha);
+  if (!c.length) return { ini:'—', fin:'—' };
+  return { ini:fmtN(d2s(Math.min(...c.map(t => s2d(t.ini))))),
+           fin:fmtN(d2s(Math.max(...c.map(t => s2d(t.fin))))) };
+}
+
+/* La fecha de fin de una actividad: nunca antes del inicio y nunca en fin de semana */
+function cambiarFin(id, valor){
+  const t = tarea(id); if (!t) return;
+  if (!valor){ t.fin = t.ini; guardar(); guardarActividad(t); render(); pintarFechas(); return; }
+  let f = s2d(valor);
+  while (!esHabilD(f)) f = addD(f, -1);
+  if (!conFecha(t)) t.ini = d2s(f);
+  t.fin = d2s(Math.max(f, s2d(t.ini)));
+  guardar(); guardarActividad(t); render(); pintarFechas();
+}
+
 function cuerpoResumen(m, vis){
   const { x, px } = m;
+  const H_A = 46, H_P = 34, H_H = 26;        // aplicación, actividad y finca
+  const q = document.getElementById('q').value.trim().toLowerCase();
 
-  // Una línea por pista de capacitación (módulo a módulo donde los hay), más el
-  // soporte y el seguimiento de cada aplicación.
-  const lineas = [];
-  pistas().forEach(p => lineas.push({
-    nom:p.nom, sub:p.grupo ? `Capacitación · ${p.grupo}` : 'Capacitación',
-    color:p.color, tenue:false, etapa:'cap',
-    ts:vis.filter(t => (t.etapa || 'cap') === 'cap' && pistaDe(t) === p.key) }));
-  // Actividades sueltas sin aplicación, si alguien las creó
+  // Las fincas que salen al desplegar: las que pasan el buscador y el filtro de campamento
+  const fincas = SUCS.filter(s =>
+    (!FG_SUC || String(s.id) === FG_SUC) &&
+    (!q || (s.nom + ' ' + s.cluster + ' ' + sucCod(s.id)).toLowerCase().includes(q)));
+
+  const PS = pistas();
+  const grupos = appsOrdenadas().map(a => ({ a, ps:PS.filter(p => p.app === a.id) })).filter(g => g.ps.length);
   const sueltas = vis.filter(t => !t.app);
-  if (sueltas.length) lineas.push({ nom:'Otras actividades', sub:'sin aplicación', color:'#64748b', etapa:'cap', ts:sueltas });
 
-  let lh = '', rh = '', nFilas = 0;
-  lineas.forEach(pi => {
-    const ts = pi.ts;
-    if (!ts.length) return;
-    nFilas++;
-    const hechas = new Set(ts.filter(t => (t.pct||0) >= 100).map(t => t.suc)).size;
-    const total  = new Set(ts.map(t => t.suc)).size;
-    const pct = Math.round(ts.reduce((a,t) => a + (t.pct||0), 0) / ts.length);
-    const gi = Math.min(...ts.map(t => s2d(t.ini))), gf = Math.max(...ts.map(t => s2d(t.fin)));
+  let lh = '', rh = '', alto = 0, nFilas = 0;
 
-    lh += `<div class="lrow eta ${pi.tenue ? 'sub2' : ''}">
-             <span class="pill ${pi.etapa === 'sop' ? 'sop' : pi.etapa === 'seg' ? 'seg' : ''}" style="background:${pi.color}"></span>
-             <span class="nm">${esc(pi.nom)}<small>${esc(pi.sub)} · ${hechas}/${total} fincas · ${fmt(d2s(gi))} → ${fmt(d2s(gf))}</small></span>
-             <span class="pct">${pct}%</span></div>`;
+  const resumenPct = ts => ts.length ? Math.round(ts.reduce((s, t) => s + (t.pct || 0), 0) / ts.length) : 0;
+  const rangoDe = ts => {
+    const c = ts.filter(conFecha);
+    return c.length ? `${fmt(d2s(Math.min(...c.map(t => s2d(t.ini)))))} → ${fmt(d2s(Math.max(...c.map(t => s2d(t.fin)))))}`
+                    : 'sin fechas';
+  };
 
-    // Un recuadro por día con las fincas de ese día
-    const dias = new Map();
-    ts.forEach(t => {
-      const rango = s2d(t.fin) > s2d(t.ini);
-      for (let d = s2d(t.ini); d <= s2d(t.fin); d = addD(d, 1)){
-        if (rango && [0,6].includes(dow(d))) continue;   // los rangos no pintan sábado ni domingo
-        if (!dias.has(d)) dias.set(d, []);
-        dias.get(d).push(t);
-      }
+  grupos.forEach(({ a, ps }) => {
+    const kA = 'app:' + a.id, abA = !!ABIERTAS[kA];
+    const todas = TAREAS.filter(t => t.app === a.id);
+    const hechas = todas.filter(t => (t.pct || 0) >= 100).length;
+
+    // ── Nivel 1: la aplicación ──
+    const fA = extremos(todas);
+    lh += `<div class="lrow eta" style="height:${H_A}px" onclick="abrirPista('${esc(kA)}')" title="Clic para ver sus actividades">
+             <span class="nmc"><span class="car">${abA ? '▾' : '▸'}</span>
+               <span class="pill" style="background:${a.color}"></span>
+               <span class="nm">${esc(a.nom)}<small>${ps.length} actividad${ps.length === 1 ? '' : 'es'} · ${hechas}/${todas.length}</small></span>
+               <span class="ords">
+                 <button class="ord" title="Subir" onclick="event.stopPropagation(); moverApp('${esc(a.id)}', -1)">▲</button>
+                 <button class="ord" title="Bajar" onclick="event.stopPropagation(); moverApp('${esc(a.id)}', 1)">▼</button></span>
+               <button class="mas" title="Agregar una actividad a ${esc(a.nom)}"
+                       onclick="event.stopPropagation(); nuevoTrabajo('${esc(a.id)}')">+</button></span>
+             <span class="fe"><b>${esc(fA.ini)}</b></span>
+             <span class="fe"><b>${esc(fA.fin)}</b></span>
+             <span class="pct">${resumenPct(todas)}%</span></div>`;
+    rh += `<div class="rrow" style="height:${H_A}px">${barraDe(todas, a.color, a.nom, m)}</div>`;
+    alto += H_A; nFilas++;
+    if (!abA) return;
+
+    ps.forEach(p => {
+      const abP = !!ABIERTAS[p.key];
+      const ts = TAREAS.filter(t => pistaDe(t) === p.key);
+      const hp = ts.filter(t => (t.pct || 0) >= 100).length;
+      const nom = p.mod ? p.nom : tipoNom(p.tipo);          // la pista base se llama por su tipo
+      const sub = [p.extra ? tipoNom(p.tipo) : '', `${hp}/${ts.length}`].filter(Boolean).join(' · ');
+
+      // ── Nivel 2: la actividad ──
+      const fP = extremos(ts);
+      lh += `<div class="lrow act" style="height:${H_P}px" onclick="abrirPista('${esc(p.key)}')" title="Clic para ver las fincas">
+               <span class="nmc"><span class="car">${abP ? '▾' : '▸'}</span>
+                 <span class="pill sm" style="background:${p.color}"></span>
+                 <span class="nm">${esc(nom)}<small>${esc(sub)}</small></span>
+                 <span class="ords">
+                   <button class="ord" title="Subir" onclick="event.stopPropagation(); moverPistaOrden('${esc(p.key)}', -1)">▲</button>
+                   <button class="ord" title="Bajar" onclick="event.stopPropagation(); moverPistaOrden('${esc(p.key)}', 1)">▼</button></span>
+                 ${p.extra ? `<button class="del" title="Quitar esta actividad"
+                        onclick="event.stopPropagation(); borrarTrabajo('${esc(p.key)}')">✕</button>` : ''}</span>
+               <span class="fe">${esc(fP.ini)}</span>
+               <span class="fe">${esc(fP.fin)}</span>
+               <span class="pct">${resumenPct(ts)}%</span></div>`;
+      rh += `<div class="rrow act" style="height:${H_P}px">${barraDe(ts, p.color, nom, m)}</div>`;
+      alto += H_P; nFilas++;
+      if (!abP) return;
+
+      // ── Nivel 3: las fincas, o la fila única si el trabajo es general ──
+      const hijos = p.general ? ts.map(t => ({ s:null, t }))
+                              : fincas.map(s => ({ s, t:tareaDe(s.id, p.key) })).filter(o => o.t);
+      hijos.sort((b, c) => (conFecha(b.t) ? s2d(b.t.ini) : Infinity) - (conFecha(c.t) ? s2d(c.t.ini) : Infinity)
+                        || String(b.s ? b.s.nom : '').localeCompare(String(c.s ? c.s.nom : '')));
+      hijos.forEach(({ s, t }) => {
+        if (FG_EST && estadoCorto(t) !== FG_EST) return;
+        const ok = (t.pct || 0) >= 100, atr = !ok && estado(t) === 'atr';
+        const cod = s ? sucCod(s.id) : 'GEN';
+        lh += `<div class="lrow hijo ${atr ? 'atr' : ''}" style="height:${H_H}px">
+                 <span class="nmc"><span class="cod">${esc(cod)}</span>
+                   <span class="nm2" title="${esc(s ? s.cluster : '')}">${esc(s ? s.nom : 'General')}</span>
+                   <input type="checkbox" class="hecho" ${ok ? 'checked' : ''} title="Marcar como hecha"
+                          onchange="marcarHecho('${t.id}', this.checked)"></span>
+                 <span class="fe"><input type="date" class="${claseFecha(t)}" value="${t.ini || ''}" title="Primer día"
+                          onchange="moverTarea('${t.id}', this.value)"></span>
+                 <span class="fe"><input type="date" class="${claseFecha(t)}" value="${t.fin || ''}" title="Último día"
+                          onchange="cambiarFin('${t.id}', this.value)"></span>
+                 <span class="pct"></span></div>`;
+        let ficha = '';
+        if (conFecha(t)){
+          const w = Math.max(px - 2, (idxDia(s2d(t.fin)) - idxDia(s2d(t.ini)) + 1) * px - 2);
+          ficha = `<div class="chd ch ${ok ? 'ok' : ''} ${atr ? 'atr' : ''}" data-ids="${t.id}"
+                        style="left:${x(s2d(t.ini)) + 1}px;width:${w}px;--c:${p.color}"
+                        title="${esc(s ? s.nom : 'General')} · ${esc(fmtL(t.ini))}">
+                     <span class="cods">${esc(cod)}</span></div>`;
+        }
+        rh += `<div class="rrow hijo" style="height:${H_H}px">${ficha}</div>`;
+        alto += H_H;
+      });
     });
-
-    let fila = '';
-    [...dias.entries()].sort((a,b) => a[0] - b[0]).forEach(([d, lote]) => {
-      const sucs = [...new Set(lote.map(t => t.suc))];
-      const cods = sucs.map(id => id == null ? 'GEN' : sucCod(id));
-      const avg = Math.round(lote.reduce((a,t) => a + (t.pct||0), 0) / lote.length);
-      const nivel = avg >= 100 ? 'ok' : avg > 0 ? 'med' : '';
-      const atrasado = avg < 100 && lote.some(t => estado(t) === 'atr');
-      const ancho = px - 2;
-      // Solo la capacitación lleva texto: los códigos de las fincas de ese día, en varias
-      // líneas si no caben de corrido. El soporte y el seguimiento van en blanco.
-      let txt = '';
-      if (pi.etapa === 'cap'){
-        const porLinea = Math.max(1, Math.floor((ancho - 4) / 15));
-        const lineas = [];
-        for (let i = 0; i < cods.length; i += porLinea) lineas.push(esc(cods.slice(i, i + porLinea).join('·')));
-        txt = lineas.length <= 3 ? lineas.join('<br>')
-            : (String(sucs.length).length * 6 <= ancho ? String(sucs.length) : '');
-      }
-      const detalle = sucs.map(id => {
-        const suyas = lote.filter(t => t.suc === id);
-        const hecho = suyas.filter(t => (t.pct||0) >= 100).length;
-        return `${sucNom(id)}${suyas.length > 1 ? ` (${hecho}/${suyas.length})` : (hecho ? ' ✓' : '')}`;
-      }).join(', ');
-      fila += `<div class="chd ${nivel} ${atrasado ? 'atr' : ''} ${pi.tenue ? 'tenue' : ''}" data-ids="${lote.map(t => t.id).join(',')}"
-                    style="left:${x(d) + 1}px;width:${ancho}px;--c:${pi.color}"
-                    title="${esc(pi.nom)} · ${fmtL(d2s(d))}&#10;${esc(detalle)}">
-                 <span class="cods">${txt}</span></div>`;
-    });
-    rh += `<div class="rrow">${fila}</div>`;
   });
 
-  return { lh, rh, nFilas, titulo:'Aplicación / etapa' };
+  // Actividades sueltas, si alguien las creó sin aplicación
+  if (sueltas.length){
+    lh += `<div class="lrow eta" style="height:${H_A}px">
+             <span class="car"></span><span class="pill" style="background:#64748b"></span>
+             <span class="nm">Otras actividades<small>sin aplicación · ${sueltas.length}</small></span>
+             <span class="pct">${resumenPct(sueltas)}%</span></div>`;
+    rh += `<div class="rrow" style="height:${H_A}px">${barraDe(sueltas, '#64748b', 'Otras actividades', m)}</div>`;
+    alto += H_A; nFilas++;
+  }
+
+  return { lh, rh, alto, nFilas, titulo:'Aplicación · actividad · finca' };
 }
 
 /* ── Vista Detalle: una fila por actividad ── */
@@ -830,11 +1402,12 @@ function cuerpoDetalle(m, vis){
       });
       const pct = dTot ? Math.round(dHechos/dTot*100) : 0;
       lh += `<div class="lrow grp" onclick="toggleGrp('${esc(g.id)}')">
-               <span class="car">${COLAPSADOS[MODO+':'+g.id] ? '▶' : '▼'}</span>
-               <span class="dot" style="background:${g.color}"></span>
-               <span class="nm">${esc(g.nom)}<small>${esc(g.sub)} · ${fmt(d2s(gi))} → ${fmt(d2s(gf))}</small></span>
-               <span class="pct">${pct}%</span></div>`;
-      rh += `<div class="rrow grp"><div class="bar gbar" style="left:${x(gi)}px;width:${(gf-gi)/DAY*px + px}px;background:${g.color}">
+               <span class="nm"><span class="car">${COLAPSADOS[MODO+':'+g.id] ? '▶' : '▼'}</span><span class="dot" style="background:${g.color}"></span>${esc(g.nom)}<small>${esc(g.sub)}</small></span>
+               <span class="rs"></span>
+               <span class="pg"><i class="${pct >= 100 ? 'full' : ''}" style="width:${pct}%"></i><b>${pct}%</b></span>
+               <span class="fe">${esc(fmtN(d2s(gi)))}</span>
+               <span class="fe">${esc(fmtN(d2s(gf)))}</span></div>`;
+      rh += `<div class="rrow grp"><div class="bar gbar" style="left:${x(gi)}px;width:${x(gf) - x(gi) + px}px;background:${g.color}">
                <div class="prog" style="width:${pct}%"></div></div></div>`;
     } else {
       const t = f.t, a = app(t.app), es = estado(t), hito = t.tipo === 'hito';
@@ -843,10 +1416,14 @@ function cuerpoDetalle(m, vis){
       const titulo = MODO === 'app' ? sucNom(t.suc) : (t.app ? pistaNom(pistaDe(t)) : t.nom);
       const sub = MODO === 'app' ? (t.suc != null ? esc(sucCl(t.suc)) : '') : '';
       const fechas = hito ? fmt(t.ini) : fmt(t.ini) + ' → ' + fmt(t.fin);
-      lh += `<div class="lrow ${SEL === t.id ? 'sel' : ''}" onclick="abrir('${t.id}')" title="Clic para editar">
-               <span class="ind"></span>
-               <span class="nm">${esc(titulo)}<small>${sub ? sub + ' · ' : ''}${fechas}</small></span>
-               <span class="pct">${hito ? '' : (t.pct||0) + '%'}</span></div>`;
+      const pc = t.pct || 0;
+      lh += `<div class="lrow ${SEL === t.id ? 'sel' : ''}" onclick="abrir('${t.id}')"
+                  title="${esc(titulo)}${sub ? ' · ' + esc(sub) : ''} · ${esc(fechas)}">
+               <span class="nm">${esc(titulo)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>
+               <span class="rs">${esc(t.resp || '—')}</span>
+               <span class="pg"><i class="${pc >= 100 ? 'full' : ''}" style="width:${pc}%"></i><b>${pc}%</b></span>
+               <span class="fe">${esc(fmtN(t.ini))}</span>
+               <span class="fe">${esc(hito ? '' : fmtN(t.fin))}</span></div>`;
       const etiq = t.suc != null && MODO !== 'suc' ? sucNom(t.suc) : t.nom;
       if (hito){
         rh += `<div class="rrow ${SEL === t.id ? 'sel' : ''}">
@@ -856,11 +1433,10 @@ function cuerpoDetalle(m, vis){
       } else {
         const w = Math.max(x2 - x1, 6);
         rh += `<div class="rrow ${SEL === t.id ? 'sel' : ''}">
-                 <div class="bar ${es === 'atr' ? 'atr' : ''}" data-id="${t.id}" style="left:${x1}px;width:${w}px;background:${colorDe(t)}">
+                 <div class="bar ${es === 'atr' ? 'atr' : ''} ${(t.pct||0) >= 100 ? '' : 'tent'}" data-id="${t.id}" style="left:${x1}px;width:${w}px;background:${colorDe(t)}">
                    <div class="prog" style="width:${t.pct||0}%"></div>
                    <div class="h l" data-h="l"></div><div class="h r" data-h="r"></div>
-                   <span class="txt">${w > 56 ? esc(etiq) : ''}</span></div>
-                 ${w <= 56 ? `<div class="lab" style="left:${x2 + 5}px">${esc(etiq)}</div>` : ''}</div>`;
+                   <span class="txt"></span></div></div>`;
       }
     }
   });
@@ -875,22 +1451,220 @@ function avancePista(key){
   const pct = Math.round(ts.reduce((a,t) => a + (t.pct||0), 0) / ts.length);
   return { pct, hechas, total:ts.length };
 }
-function resumen(){
-  const atr = TAREAS.filter(t => estado(t) === 'atr').length;
-  const sinFecha = TAREAS.filter(t => !conFecha(t)).length;
-  let fin = -Infinity; TAREAS.filter(conFecha).forEach(t => fin = Math.max(fin, s2d(t.tipo === 'hito' ? t.ini : t.fin)));
-  const chip = (nom, color, v) => v.total
-    ? `<span class="av" title="${esc(nom)}: ${v.hechas} de ${v.total} hechas">
-         <i style="background:${color}"></i>${esc(nom)} <b>${v.pct}%</b>
-         <span class="barrita"><i style="width:${v.pct}%;background:${color}"></i></span></span>`
-    : '';
-  const porApp = pistas().map(p => chip(p.nom, p.color, avancePista(p.key))).join('');
-  document.getElementById('resumen').innerHTML = porApp +
-    `<span>${SUCS.length} sucursales · ${TAREAS.length} actividades</span>` +
-    (atr ? `<span class="alert">Atrasadas <b>${atr}</b></span>` : '') +
-    (sinFecha ? `<span>Sin fecha <b>${sinFecha}</b></span>` : '') +
-    `<span>Asistentes <b>${ASIS.length}</b></span>` +
-    (isFinite(fin) ? `<span>Cierre <b>${fmtL(d2s(fin))}</b></span>` : '');
+/* Los números del plan viven en el Tablero; el cronograma va limpio */
+function resumen(){ pintarTablero(); }
+
+/* ══════════════ Trabajos propios ══════════════ */
+/* Una columna más en Configuración: la agrega el usuario, con su fecha por campamento */
+function nuevoTrabajo(appId){
+  const sel = document.getElementById('trApp');
+  sel.innerHTML = APPS_BASE.map(a => `<option value="${esc(a.id)}">${esc(a.nom)}</option>`).join('') +
+    `<option value="gen">General</option>`;
+  document.getElementById('trTipo').innerHTML = Object.keys(TIPOS)
+    .map(k => `<option value="${k}">${esc(TIPOS[k].nom)}</option>`).join('');
+  document.getElementById('trTipo').value = 'qa';
+  document.getElementById('trNom').value = '';
+  document.getElementById('trAlc').value = appId ? 'suc' : 'gen';
+  if (appId && (APPS_BASE.some(a => a.id === appId) || appId === 'gen')) sel.value = appId;
+  document.getElementById('trTit').textContent = appId ? `Subtema de ${app(appId).nom}` : 'Trabajo nuevo';
+  document.getElementById('ovlTr').hidden = false;
+  setTimeout(() => document.getElementById('trNom').focus(), 40);
+}
+function cerrarTrabajo(){ document.getElementById('ovlTr').hidden = true; }
+function crearTrabajo(){
+  const nom = document.getElementById('trNom').value.trim();
+  const aid = document.getElementById('trApp').value;
+  if (!nom){ toast('Ponle nombre al trabajo', true); return; }
+  let a = APPS.find(x => x.id === aid);
+  if (!a){ a = { id:'gen', nom:'General', color:'#64748b', mods:[] }; APPS.push(a); }
+  a.mods = a.mods || [];
+  const tipo = TIPOS[document.getElementById('trTipo').value] ? document.getElementById('trTipo').value : 'cap';
+  const raiz = `x${tipo}_` + (nom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                         .replace(/[^a-z0-9]/g, '').slice(0, 10) || 'trabajo');
+  let mid = raiz, n = 2;
+  while (a.mods.some(m => m.id === mid)) mid = raiz + (n++);
+  const general = document.getElementById('trAlc').value !== 'suc';
+  a.mods.push({ id:mid, nom, color:a.color, extra:true, general });
+  const cfg = ARRANQUE[a.id] || { aud:'Todos', resp:'Sistemas' };
+  const base = { app:a.id, mod:mid, etapa:'cap', nom, tipo:'tarea', pct:0, not:'',
+                 aud:cfg.aud, resp:cfg.resp, ini:'', fin:'' };
+  // general = una sola actividad sin finca; por campamento = una en cada sucursal
+  const nuevas = general
+    ? [{ ...base, id:`${a.id}-${mid}-g`, suc:null }]
+    : SUCS.map(s => ({ ...base, id:`${a.id}-${mid}-s${s.id}`, suc:s.id }));
+  delete BORRADAS[`${a.id}:${mid}`];
+  TAREAS = TAREAS.concat(nuevas);
+  guardar(); guardarActividades(nuevas);
+  cerrarTrabajo(); pintarCfg(); render();
+}
+function borrarTrabajo(key){
+  const p = pistas().find(x => x.key === key); if (!p) return;
+  const conFe = TAREAS.filter(t => pistaDe(t) === key && conFecha(t)).length;
+  if (!confirm(`¿Quitar «${p.nom}»${conFe ? ` y sus ${conFe} fecha${conFe === 1 ? '' : 's'}` : ''}?`)) return;
+  TAREAS.filter(t => pistaDe(t) === key).forEach(t => borrarActividadD1(t.id));
+  TAREAS = TAREAS.filter(t => pistaDe(t) !== key);
+  BORRADAS[key] = d2s(hoy());
+  const a = APPS.find(x => x.id === p.app);
+  if (a) a.mods = (a.mods || []).filter(m => m.id !== p.mod);
+  APPS = APPS.filter(x => APPS_BASE.some(b => b.id === x.id) || (x.mods || []).length);
+  guardar(); pintarCfg(); render(); pintarAsis();
+}
+
+/* ══════════════ Tablero ══════════════ */
+const ICO = {
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  gente:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/>',
+  casa:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
+  reloj:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+};
+const svgIco = d => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const anilloSVG = (pct, color) => {
+  const r = 22, c = 2 * Math.PI * r;
+  return `<div class="anillo"><svg width="52" height="52" viewBox="0 0 52 52">
+      <circle cx="26" cy="26" r="${r}" fill="none" stroke="#eef1f5" stroke-width="6"/>
+      <circle cx="26" cy="26" r="${r}" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round"
+              transform="rotate(-90 26 26)" stroke-dasharray="${c.toFixed(1)}"
+              stroke-dashoffset="${(c * (1 - pct / 100)).toFixed(1)}"/>
+    </svg><span>${pct}%</span></div>`;
+};
+const barra = (nom, color, pct, valor) => `<div class="prog">
+    <div class="nm"><i style="background:${color}"></i><span title="${esc(nom)}">${esc(nom)}</span></div>
+    <div class="br"><i style="width:${Math.max(pct, 0)}%;background:${color}"></i></div>
+    <div class="vl">${valor}</div></div>`;
+
+function pintarTablero(){
+  const cont = document.getElementById('tbCont'); if (!cont) return;
+  const PS = pistas();
+  const caps = TAREAS.filter(t => (t.etapa || 'cap') === 'cap');
+  const hecha = t => (t.pct || 0) >= 100;
+  const hechas = caps.filter(hecha).length;
+  const atras = caps.filter(t => estado(t) === 'atr').length;
+  const sinF = caps.filter(t => !conFecha(t)).length;
+  const pctG = caps.length ? Math.round(hechas * 100 / caps.length) : 0;
+
+  const personas = new Set(ASIS.map(a => a.ced)).size;
+  const instr = new Set(ASIS.map(a => (a.instr || '').trim()).filter(Boolean)).size;
+  const conAlgo = new Set(caps.filter(hecha).map(t => String(t.suc))).size;
+  const PSF = PS.filter(p => !p.general);        // lo que se hace finca por finca
+  const completos = SUCS.filter(s => PSF.every(p => { const t = tareaDe(s.id, p.key); return t && hecha(t); })).length;
+  const prox1 = caps.filter(t => conFecha(t) && !hecha(t) && s2d(t.ini) >= hoy())
+                    .sort((a, b) => a.ini.localeCompare(b.ini))[0];
+
+  /* ── Tarjetas ── */
+  const kpis = `<div class="kpis">
+    <div class="kpi">${anilloSVG(pctG, '#10b981')}
+      <div><div class="big">${hechas}<small> / ${caps.length}</small></div>
+           <div class="cap">Capacitaciones hechas</div>
+           <div class="pie">${caps.length - hechas} por delante</div></div></div>
+    <div class="kpi"><div class="ico" style="background:var(--primary-light)">${svgIco(ICO.gente)}</div>
+      <div><div class="big">${personas}</div>
+           <div class="cap">Personas capacitadas</div>
+           <div class="pie">${ASIS.length} registro${ASIS.length === 1 ? '' : 's'}${instr ? ` · ${instr} instructor${instr === 1 ? '' : 'es'}` : ''}</div></div></div>
+    <div class="kpi"><div class="ico" style="background:var(--accent)">${svgIco(ICO.casa)}</div>
+      <div><div class="big">${conAlgo}<small> / ${SUCS.length}</small></div>
+           <div class="cap">Campamentos empezados</div>
+           <div class="pie">${completos} al día con todo</div></div></div>
+    <div class="kpi"><div class="ico" style="background:${atras ? 'var(--danger)' : 'var(--warning)'}">${svgIco(ICO.reloj)}</div>
+      <div><div class="big">${atras || sinF}</div>
+           <div class="cap">${atras ? 'Atrasadas' : 'Sin fecha'}</div>
+           <div class="pie">${prox1 ? `Sigue el ${fmtL(prox1.ini)}` : (atras ? `${sinF} sin fecha` : '—')}</div></div></div>
+  </div>`;
+
+  /* ── Avance y gente por aplicación ── */
+  const porPista = PS.map(p => {
+    const ts = caps.filter(t => pistaDe(t) === p.key);
+    const h = ts.filter(hecha).length;
+    const suyos = ASIS.filter(a => a.app === p.key);
+    const gente = new Set(suyos.map(a => a.ced)).size;
+    const cub = new Set(suyos.filter(a => /^\d+$/.test(String(a.suc))).map(a => String(a.suc))).size;
+    return { p, h, tot: ts.length, pct: ts.length ? Math.round(h * 100 / ts.length) : 0, gente, cub };
+  });
+  const avanceApp = `<div class="panel"><h4>Avance por aplicación <span class="n">campamentos capacitados</span></h4>
+    <div class="bd">${porPista.map(x => barra(x.p.grupo ? `${x.p.grupo} · ${x.p.nom}` : x.p.nom, x.p.color, x.pct,
+        x.p.general ? (x.h ? '<b>hecho</b>' : 'pendiente') : `<b>${x.h}</b> / ${x.tot} · ${x.pct}%`)).join('')}</div></div>`;
+  // Cobertura: en cuántos campamentos ya hay gente capacitada de cada aplicación
+  const gentePorApp = `<div class="panel"><h4>Cobertura por aplicación <span class="n">${personas} personas en total</span></h4>
+    <div class="bd">${porPista.map(x => barra(x.p.grupo ? `${x.p.grupo} · ${x.p.nom}` : x.p.nom, x.p.color,
+        x.p.general ? (x.gente ? 100 : 0) : Math.round(x.cub * 100 / Math.max(1, SUCS.length)),
+        x.p.general ? `<b>${x.gente}</b> pers.`
+                    : `<b>${x.gente}</b> · ${x.cub}/${SUCS.length}`)).join('')}</div></div>`;
+
+  // Quién se capacitó, por rol y por instructor
+  const porRolL = Object.keys(ROLES).map(k => ({ k, n: new Set(ASIS.filter(a => rolDe(a) === k).map(a => a.ced)).size }))
+                        .sort((a, b) => b.n - a.n);
+  const maxR = Math.max(1, ...porRolL.map(x => x.n));
+  const porRol = `<div class="panel"><h4>Personas por rol <span class="n">${personas} en total</span></h4>
+    <div class="bd">${porRolL.map(x => barra(ROLES[x.k].nom, ROLES[x.k].color,
+        Math.round(x.n * 100 / maxR), `<b>${x.n}</b>`)).join('') || '<div class="tbvacio">Sin registros.</div>'}</div></div>`;
+
+  const insL = [...new Set(ASIS.map(a => (a.instr || '').trim()).filter(Boolean))]
+      .map(i => ({ i, n: new Set(ASIS.filter(a => (a.instr || '').trim() === i).map(a => a.ced)).size }))
+      .sort((a, b) => b.n - a.n).slice(0, 8);
+  const maxI = Math.max(1, ...insL.map(x => x.n));
+  const porInstr = `<div class="panel"><h4>Instructores <span class="n">${insL.length}</span></h4>
+    <div class="bd">${insL.map(x => barra(x.i, 'var(--primary-light)', Math.round(x.n * 100 / maxI), `<b>${x.n}</b>`)).join('')
+      || '<div class="tbvacio">Sin registros.</div>'}</div></div>`;
+
+  /* ── Mapa por campamento ── */
+  const corto = p => (p.nom || '').slice(0, 3);
+  const filas = SUCS.map(s => {
+    const gente = new Set(ASIS.filter(a => String(a.suc) === String(s.id)).map(a => a.ced)).size;
+    const celdas = PSF.map(p => {
+      const t = tareaDe(s.id, p.key);
+      let cls = '', st = '', tit = 'sin fecha';
+      if (t && hecha(t)){ st = `background:${p.color}`; tit = `hecha${conFecha(t) ? ' el ' + fmt(t.ini) : ''}`; }
+      else if (t && estado(t) === 'atr'){ cls = ' atr'; tit = `atrasada desde el ${fmt(t.fin)}`; }
+      else if (t && conFecha(t)){ st = `background:${p.color}3d`; tit = `para el ${fmt(t.ini)}`; }
+      const nom = p.grupo ? `${p.grupo} · ${p.nom}` : p.nom;
+      return `<td><span class="cel${cls}" style="${st}" title="${esc(s.nom)} · ${esc(nom)}: ${tit}"></span></td>`;
+    }).join('');
+    return `<tr><td>${esc(s.codigo || '')} <span class="cl">${esc(s.nom)}</span></td>${celdas}
+      <td class="pers"><b>${gente || '—'}</b></td></tr>`;
+  }).join('');
+  const mapa = `<div class="panel"><h4>Campamento por campamento <span class="n">${SUCS.length} campamentos · ${PSF.length} capacitaciones cada uno</span></h4>
+    <div class="tscroll alto"><table class="mapa">
+      <thead><tr><th>Campamento</th>${PSF.map(p => `<th title="${esc(p.grupo ? p.grupo + ' · ' + p.nom : p.nom)}">${esc(corto(p))}</th>`).join('')}<th style="text-align:right;padding-right:15px">Gente</th></tr></thead>
+      <tbody>${filas}</tbody></table></div>
+    <div class="leyes">
+      <span><span class="cel" style="background:var(--primary-light)"></span>hecha</span>
+      <span><span class="cel" style="background:#2d6a9f3d"></span>con fecha</span>
+      <span><span class="cel atr"></span>atrasada</span>
+      <span><span class="cel"></span>sin fecha</span>
+    </div></div>`;
+
+  /* ── Clusters ── */
+  const cls = [...new Set(SUCS.map(s => s.cluster || 'Sin cluster'))].map(c => {
+    const ids = new Set(SUCS.filter(s => (s.cluster || 'Sin cluster') === c).map(s => String(s.id)));
+    const ts = caps.filter(t => t.suc != null && ids.has(String(t.suc)));
+    const h = ts.filter(hecha).length;
+    return { c, h, tot: ts.length, n: ids.size, pct: ts.length ? Math.round(h * 100 / ts.length) : 0 };
+  }).sort((a, b) => b.pct - a.pct || a.c.localeCompare(b.c));
+  const porCluster = `<div class="panel"><h4>Avance por cluster <span class="n">${cls.length} clusters</span></h4>
+    <div class="bd">${cls.map(x => barra(`${x.c} (${x.n})`, 'var(--primary-light)', x.pct,
+        `<b>${x.h}</b> / ${x.tot} · ${x.pct}%`)).join('')}</div></div>`;
+
+  /* ── Lo que viene ── */
+  const dias = new Map();
+  caps.filter(t => conFecha(t) && !hecha(t) && s2d(t.ini) >= hoy())
+      .sort((a, b) => a.ini.localeCompare(b.ini))
+      .forEach(t => { if (!dias.has(t.ini)) dias.set(t.ini, []); dias.get(t.ini).push(t); });
+  const items = [...dias].slice(0, 9).map(([f, ts]) => {
+    const ks = [...new Set(ts.map(t => pistaDe(t)))];
+    const cods = [...new Set(ts.map(t => t.suc == null ? 'General' : sucCod(t.suc)))];
+    return `<li><span class="fch">${esc(fmt(f))}</span>
+        <span class="qu">${ks.map(k => { const p = PS.find(x => x.key === k) || {};
+          return `<i style="background:${p.color || '#94a3b8'}"></i>`; }).join('')}
+          ${esc(ks.map(k => (PS.find(x => x.key === k) || {}).nom || '—').join(', '))}</span>
+        <span class="cods">${esc(cods.join(' · '))}</span></li>`;
+  }).join('');
+  const proximas = `<div class="panel"><h4>Lo que viene <span class="n">${dias.size} día${dias.size === 1 ? '' : 's'} con fecha</span></h4>
+    ${items ? `<ul class="lista">${items}</ul>` : `<div class="tbvacio">Sin fechas por delante.</div>`}</div>`;
+
+  cont.innerHTML = kpis +
+    `<div class="tb2">${avanceApp}${gentePorApp}</div>` +
+    `<div class="tb2">${porRol}${porInstr}</div>` + mapa +
+    `<div class="tb2">${porCluster}${proximas}</div>`;
 }
 
 function toggleGrp(id){ const k = MODO + ':' + id; COLAPSADOS[k] = !COLAPSADOS[k]; guardar(); render(); }
@@ -924,7 +1698,8 @@ function iniDrag(e){
   e.preventDefault();
   // un recuadro de día dentro de un rango (soporte) no se arrastra: se abre
   const esRango = ts.some(t => s2d(t.fin) > s2d(t.ini)) && el.classList.contains('chd');
-  drag = { ids, el, mode:e.target.dataset.h || 'move', x0:e.clientX, px:PX[ZOOM], moved:false, fijo:esRango,
+  drag = { ids, el, mode:e.target.dataset.h || 'move', x0:e.clientX,
+           px:(VISTA_G === 'detalle' ? PX_DET : PX)[ZOOM], moved:false, fijo:esRango,
            orig:ts.map(t => ({ id:t.id, ini:t.ini, fin:t.fin })), abrir:ids[0] };
   el.setPointerCapture(e.pointerId); el.classList.add('drag');
   window.addEventListener('pointermove', mueveDrag);
@@ -936,17 +1711,18 @@ function mueveDrag(e){
   if (dd !== 0) drag.moved = true;
   drag.orig.forEach(or => {
     const t = tarea(or.id); if (!t) return;
-    if (drag.mode === 'move'){ t.ini = d2s(addD(s2d(or.ini), dd)); t.fin = d2s(addD(s2d(or.fin), dd)); }
-    else if (drag.mode === 'l') t.ini = d2s(Math.min(addD(s2d(or.ini), dd), s2d(t.fin)));
-    else t.fin = d2s(Math.max(addD(s2d(or.fin), dd), s2d(t.ini)));
+    if (drag.mode === 'move'){ t.ini = d2s(sumaHabiles(s2d(or.ini), dd)); t.fin = d2s(sumaHabiles(s2d(or.fin), dd)); }
+    else if (drag.mode === 'l') t.ini = d2s(Math.min(sumaHabiles(s2d(or.ini), dd), s2d(t.fin)));
+    else t.fin = d2s(Math.max(sumaHabiles(s2d(or.fin), dd), s2d(t.ini)));
     if (t.tipo === 'hito') t.fin = t.ini;
   });
-  const px = drag.px, el = drag.el, ini0 = s2d(iniRango());
+  const px = drag.px, el = drag.el;
   const prim = tarea(drag.orig[0].id);
-  const x1 = (s2d(prim.ini) - ini0)/DAY*px;
+  const x1 = idxDia(s2d(prim.ini)) * px;
   if (el.classList.contains('mil')) el.style.left = (x1 + px/2 - 6) + 'px';
   else if (el.classList.contains('chd')) el.style.left = (x1 + 1) + 'px';
-  else { el.style.left = x1 + 'px'; el.style.width = Math.max((s2d(prim.fin) - s2d(prim.ini))/DAY*px + px, 6) + 'px'; }
+  else { el.style.left = x1 + 'px';
+         el.style.width = Math.max((idxDia(s2d(prim.fin)) - idxDia(s2d(prim.ini)) + 1) * px, 6) + 'px'; }
 }
 function iniRango(){ return d2s(iniEscala()); }
 function finDrag(){
@@ -1030,7 +1806,7 @@ const aFilaPlan = t => ({ id:t.id, app:t.app || null, etapa:t.etapa || 'cap',
   sub_id:t.suc == null ? null : t.suc, sucursal:t.suc == null ? '' : sucNom(t.suc),
   nombre:t.nom, responsable:t.resp, dirigido_a:t.aud,
   fecha_ini:t.ini || '', fecha_fin:t.fin || '', avance:t.pct || 0, notas:t.not || '' });
-const deFilaPlan = f => ({ id:f.id, app:f.app || null, etapa:f.etapa || 'cap',
+const deFilaPlan = f => ({ id:f.id, app:f.app || null, etapa:f.etapa || 'cap', mod:modDeId(f.id),
   suc:f.sub_id == null ? null : Number(f.sub_id), nom:f.nombre || '', resp:f.responsable || '',
   aud:f.dirigido_a || '', ini:f.fecha_ini || '', fin:f.fecha_fin || '',
   pct:Number(f.avance) || 0, not:f.notas || '', tipo:'tarea' });
@@ -1081,18 +1857,30 @@ async function cargarDeD1(){
   // Lo que está en D1 manda, pero el plan base completa lo que falte: si una carga anterior
   // no llegó entera, no se pierden las aplicaciones que no alcanzaron a subir.
   const porId = new Map(planBase().map(t => [t.id, t]));
+  // los trabajos agregados a mano no están en el plan base: se conservan
+  TAREAS.filter(t => esExtra(t.mod)).forEach(t => porId.set(t.id, t));
   const enD1 = new Set();
   filas.forEach(f => { porId.set(f.id, deFilaPlan(f)); enD1.add(f.id); });
   TAREAS = [...porId.values()];
+  sincronizarExtras();
+  corregirFinde();
+  // Fincas que salieron del plan: sus actividades se retiran de aquí y de D1
+  if (SUCS.length){
+    const validas = new Set(SUCS.map(s => String(s.id)));
+    TAREAS.filter(t => t.suc != null && !validas.has(String(t.suc))).forEach(v => {
+      TAREAS = TAREAS.filter(t => t.id !== v.id);
+      if (enD1.has(v.id)) borrarActividadD1(v.id);
+    });
+  }
   // Combustible pasó a capacitarse módulo a módulo: la fila antigua sin módulo se retira
   // (si tenía fecha, se la queda el primer módulo para no perderla).
-  const conMods = APPS.filter(a => a.mods && a.mods.length).map(a => a.id);
+  const conMods = APPS.filter(a => (a.mods || []).some(m => !m.extra)).map(a => a.id);
   // El plan ya no lleva soporte ni seguimiento: esas actividades se retiran
   TAREAS.filter(t => ['sop','seg'].includes(t.etapa)).forEach(v => {
     TAREAS = TAREAS.filter(t => t.id !== v.id);
     if (enD1.has(v.id)) borrarActividadD1(v.id);
   });
-  const viejas = TAREAS.filter(t => !t.mod && conMods.includes(t.app));
+  const viejas = TAREAS.filter(t => !t.mod && conMods.includes(t.app));   // Combustible sin módulo
   viejas.forEach(v => {
     if (conFecha(v)){
       const prim = pistas().find(p => p.app === v.app);
@@ -1136,10 +1924,14 @@ function claseFecha(t){
 }
 
 function pintarFechas(){
-  const q = document.getElementById('fcQ').value.trim().toLowerCase();
+  const caja = document.getElementById('fcQ'); if (!caja) return;   // la pantalla ya no existe
+  const q = caja.value.trim().toLowerCase();
   const lista = SUCS.filter(s => !q || (s.nom + ' ' + s.cluster + ' ' + sucCod(s.id)).toLowerCase().includes(q));
-  const PS = pistas();
-  const cols = ['Sucursal', ...PS.map(p => p.grupo ? `${p.grupo}: ${p.nom}` : p.nom)];
+  const PS = pistas().filter(p => !p.general);   // los generales van en su propio panel
+  const cab = `<th>Sucursal</th>` + PS.map(p => `<th>${esc(p.grupo ? `${p.grupo}: ${p.nom}` : p.nom)}${
+      p.extra ? ` <button class="del" title="Quitar este trabajo" onclick="borrarTrabajo('${esc(p.key)}')">✕</button>` : ''}${
+      p.tipo !== 'cap' ? `<small>${esc(TIPOS[p.tipo].corto)}</small>` : ''}</th>`).join('');
+  const nCols = PS.length + 1;
 
   const filas = lista.map(s => {
     // Una columna por aplicación: la fecha de capacitación se edita; soporte y seguimiento
@@ -1162,9 +1954,37 @@ function pintarFechas(){
   }).join('');
 
   document.getElementById('fcTabla').innerHTML =
-    `<thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
-     <tbody>${filas || `<tr><td colspan="${cols.length}" class="vacio">Ninguna sucursal coincide.</td></tr>`}</tbody>`;
+    `<thead><tr>${cab}</tr></thead>
+     <tbody>${filas || `<tr><td colspan="${nCols}" class="vacio">Ninguna sucursal coincide.</td></tr>`}</tbody>`;
   document.getElementById('fcResumen').textContent = `${lista.length} de ${SUCS.length} sucursales`;
+  pintarGenerales();
+}
+
+/* Trabajos que no son de una finca: una sola fecha para todos */
+function pintarGenerales(){
+  const pn = document.getElementById('pnTG'); if (!pn) return;
+  const gs = pistas().filter(p => p.general);
+  pn.hidden = !gs.length;
+  if (!gs.length) return;
+  const filas = gs.map(p => {
+    const t = TAREAS.find(x => pistaDe(x) === p.key);
+    if (!t) return '';
+    return `<tr>
+      <td class="suc"><span class="pto" style="background:${p.color}"></span>${esc(p.nom)}
+          <span class="sub">${esc([p.grupo, p.tipo !== 'cap' ? TIPOS[p.tipo].corto : ''].filter(Boolean).join(' · ') || 'General')}</span></td>
+      <td><div class="fcel">
+        <input type="checkbox" class="hecho" ${(t.pct||0) >= 100 ? 'checked' : ''}
+               title="Marcar como completo" onchange="marcarHecho('${t.id}', this.checked)">
+        <input type="date" class="${claseFecha(t)}" value="${t.ini || ''}"
+               title="Día del trabajo" onchange="moverTarea('${t.id}', this.value)">
+        <button class="del" title="Quitar este trabajo"
+            onclick="borrarTrabajo('${esc(p.key)}')">✕</button>
+      </div></td></tr>`;
+  }).join('');
+  document.getElementById('tgTabla').innerHTML =
+    `<thead><tr><th>Trabajo</th><th>Fecha</th></tr></thead><tbody>${filas}</tbody>`;
+  const hechos = gs.filter(p => { const t = TAREAS.find(x => pistaDe(x) === p.key); return t && (t.pct||0) >= 100; }).length;
+  document.getElementById('tgResumen').textContent = `${hechos} de ${gs.length} hechos`;
 }
 
 /* Cada aplicación va seguida en el campamento: capacitación → soporte (5 días) →
@@ -1188,8 +2008,10 @@ function moverTarea(id, valor){
     return;
   }
   const dur = conFecha(t) ? Math.round((s2d(t.fin) - s2d(t.ini))/DAY) : 0;
-  t.ini = valor;
-  t.fin = d2s(addD(s2d(valor), dur));
+  let d = s2d(valor);
+  while (!esHabilD(d)) d = addD(d, 1);     // sábado o domingo: pasa al lunes
+  t.ini = d2s(d);
+  t.fin = d2s(addD(d, dur));
   guardar(); guardarActividad(t); render(); pintarFechas();
 }
 
@@ -1228,6 +2050,25 @@ function pintarSelectoresAsis(){
     aApp.dataset.apps = firmaApp;
   }
   [...aApp.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.a === FILTRO_APP));
+
+  const fs = document.getElementById('aFSuc');
+  const firmaSuc = SUCS.map(s => s.id).join(',');
+  if (fs.dataset.sucs !== firmaSuc){
+    fs.innerHTML = `<option value="">Todos los campamentos</option>` + opcionesSuc(null, false) +
+      LUGARES_EXTRA.map(l => `<option value="${l.id}">${esc(l.nom)}</option>`).join('');
+    fs.dataset.sucs = firmaSuc;
+  }
+  fs.value = FILTRO_SUC;
+  fs.classList.toggle('on', !!FILTRO_SUC);
+
+  const fr = document.getElementById('aFRol');
+  if (!fr.dataset.listo){
+    fr.innerHTML = `<option value="">Todos los roles</option>` +
+      Object.keys(ROLES).map(k => `<option value="${k}">${esc(ROLES[k].nom)}</option>`).join('');
+    fr.dataset.listo = '1';
+  }
+  fr.value = FILTRO_ROL;
+  fr.classList.toggle('on', !!FILTRO_ROL);
 
   aSuc.innerHTML = opcionesSuc(null, false) + LUGARES_EXTRA.map(l => `<option value="${l.id}">${esc(l.nom)}</option>`).join('');
   aSuc.value = vSuc || (ses && ses.suc) || (SUCS[0] ? String(SUCS[0].id) : '');
@@ -1439,55 +2280,42 @@ function borrarAsis(id){
 }
 function pintarAsis(){
   pintarSelectoresAsis();
-  const s = sesionActual();
   const q = document.getElementById('aQ').value.trim().toLowerCase();
-  let lista = VISTA_ASIS === 'ses'
-    ? ASIS.filter(a => String(a.suc) === String(s.suc) && a.fecha === s.fecha)
-    : ASIS.slice();
+  let lista = ASIS.slice();
   if (FILTRO_APP) lista = lista.filter(a => String(a.app).split(':')[0] === FILTRO_APP);
+  if (FILTRO_SUC) lista = lista.filter(a => String(a.suc) === FILTRO_SUC);
+  if (FILTRO_ROL) lista = lista.filter(a => rolDe(a) === FILTRO_ROL);
   if (q) lista = lista.filter(a => [a.nombre, a.ced, a.cargo, a.area, lugarNom(a.suc), app(a.app).nom].join(' ').toLowerCase().includes(q));
   lista.sort((a,b) => (b.fecha || '').localeCompare(a.fecha || '') || a.nombre.localeCompare(b.nombre));
 
-  let cols, filas;
-  if (VISTA_ASIS === 'ses'){
-    // Un listado por aplicación: quién recibió cada una ese día en ese lugar
-    cols = ['Cédula', 'Nombre', 'Cargo', 'Se capacitó en', 'Instructor', ''];
-    let apps = [...new Set([...s.apps, ...lista.map(a => a.app)])];
-    if (FILTRO_APP) apps = apps.filter(id => String(id).split(':')[0] === FILTRO_APP);
-    filas = apps.map(id => {
-      const suyos = lista.filter(a => a.app === id);
-      const cab = `<tr class="secc"><td colspan="${cols.length}">
+  // Un listado por aplicación: quién recibió cada una
+  const cols = ['Cédula', 'Nombre', 'Cargo', 'Rol', 'Se capacitó en', 'Fecha', 'Instructor', ''];
+  const orden = pistas().map(p => p.key);
+  const claves = [...new Set(lista.map(a => a.app))].sort((a,b) => orden.indexOf(a) - orden.indexOf(b));
+  const filas = claves.map(id => {
+    const suyos = lista.filter(a => a.app === id);
+    return `<tr class="secc"><td colspan="${cols.length}">
           <span class="pto" style="background:${app(id).color}"></span>${esc(app(id).nom)}
-          <b>${suyos.length}</b> ${suyos.length === 1 ? 'persona' : 'personas'}</td></tr>`;
-      const cuerpo = suyos.length
-        ? suyos.map(a => `<tr>
+          <b>${suyos.length}</b> ${suyos.length === 1 ? 'persona' : 'personas'}</td></tr>` +
+      suyos.map(a => `<tr>
             <td class="num">${esc(a.ced)}</td>
             <td>${esc(a.nombre)}${a.origen === 'manual' ? ' <span class="sub">(a mano)</span>' : ''}</td>
             <td>${esc(a.cargo || '—')}</td>
+            <td><span class="rolx" style="--c:${ROLES[rolDe(a)].color}">${esc(rolNom(rolDe(a)))}</span></td>
             <td>${esc(lugarNom(a.suc))}</td>
+            <td class="num">${esc(fmt(a.fecha))}</td>
             <td>${esc(a.instr || '—')}</td>
-            <td style="text-align:right"><button class="del" onclick="borrarAsis('${a.id}')" title="Quitar de esta aplicación">✕</button></td>
-          </tr>`).join('')
-        : `<tr><td colspan="${cols.length}" class="sub" style="padding-left:16px">Nadie registrado todavía.</td></tr>`;
-      return cab + cuerpo;
-    }).join('');
-  } else {
-    cols = ['Fecha','Cédula','Nombre','Cargo','Aplicación','Dónde','Instructor',''];
-    filas = lista.map(a => `<tr><td class="num">${esc(fmt(a.fecha))}</td><td class="num">${esc(a.ced)}</td><td>${esc(a.nombre)}</td>
-         <td>${esc(a.cargo || '—')}</td><td>${esc(app(a.app).nom)}</td><td>${esc(lugarNom(a.suc))}</td>
-         <td>${esc(a.instr || '—')}</td>
-         <td style="text-align:right"><button class="del" onclick="borrarAsis('${a.id}')" title="Quitar">✕</button></td></tr>`).join('');
-  }
+            <td style="text-align:right"><button class="del" onclick="borrarAsis('${a.id}')" title="Quitar">✕</button></td>
+          </tr>`).join('');
+  }).join('');
 
   document.getElementById('aTabla').innerHTML =
     `<thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead>
-     <tbody>${filas || `<tr><td colspan="${cols.length}" class="vacio">${VISTA_ASIS === 'ses' ? 'Todavía nadie en esta sesión.' : 'Sin registros.'}</td></tr>`}</tbody>`;
+     <tbody>${filas || `<tr><td colspan="${cols.length}" class="vacio">Sin registros.</td></tr>`}</tbody>`;
 
-  const enSes = new Set(ASIS.filter(a => String(a.suc) === String(s.suc) && a.fecha === s.fecha).map(a => a.ced)).size;
-  
-  document.getElementById('aResumen').textContent = VISTA_ASIS === 'ses'
-    ? `${enSes} persona${enSes === 1 ? '' : 's'} en ${lugarNom(s.suc)} · ${s.fecha ? fmt(s.fecha) : ''}`
-    : `${ASIS.length} registros en total`;
+  const personas = new Set(lista.map(a => a.ced)).size;
+  document.getElementById('aResumen').textContent =
+    `${personas} persona${personas === 1 ? '' : 's'} · ${lista.length} registro${lista.length === 1 ? '' : 's'}`;
 }
 
 function exportarAsistentes(){
@@ -1556,16 +2384,21 @@ function toast(m, err){
   clearTimeout(tt); tt = setTimeout(() => el.hidden = true, err ? 4200 : 2600);
 }
 function hoyScroll(){
+  if (VISTA_G === 'cal'){
+    const c = document.querySelector('#cal .cd.hoy');
+    if (c && c.scrollIntoView) c.scrollIntoView({ block:'center', behavior:'smooth' });
+    return;
+  }
   const w = document.getElementById('gwrap'), l = w.querySelector('.today');
   if (!l) return;
   w.scrollTo({ left:Math.max(0, l.offsetLeft - w.clientWidth/2), behavior:'smooth' });
 }
 function irA(v){
-  ['gantt','asis','cfg'].forEach(k => document.getElementById('v-' + k).hidden = k !== v);
+  ['tab','gantt','asis'].forEach(k => document.getElementById('v-' + k).hidden = k !== v);
   [...document.querySelectorAll('#tabs button')].forEach(b => b.classList.toggle('on', b.dataset.v === v));
   if (v === 'gantt'){ render(); setTimeout(hoyScroll, 60); }
   if (v === 'asis'){ pintarAsis(); setTimeout(() => document.getElementById('aCed').focus(), 60); }
-  if (v === 'cfg') pintarCfg();
+  if (v === 'tab') pintarTablero();
 }
 document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) irA(b.dataset.v); });
 document.getElementById('zoom').addEventListener('click', e => {
@@ -1596,15 +2429,10 @@ document.getElementById('aApp').addEventListener('click', e => {
   FILTRO_APP = FILTRO_APP === b.dataset.a ? '' : b.dataset.a;   // el mismo botón lo suelta
   pintarAsis();
 });
-document.getElementById('aVista').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  VISTA_ASIS = b.dataset.t;
-  [...e.currentTarget.querySelectorAll('button')].forEach(c => c.classList.toggle('on', c === b));
-  pintarAsis();
-});
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !document.getElementById('ovl').hidden) cerrar();
 });
+
 
 /* ══════════════ Arranque ══════════════ */
 (async function init(){
@@ -1615,8 +2443,16 @@ document.addEventListener('keydown', e => {
   let g = null;
   try{ g = JSON.parse(localStorage.getItem(LS) || 'null'); }catch(e){}
   if (g && Array.isArray(g.tareas) && g.tareas.length){
-    APPS = g.apps || APPS_BASE.map(a => ({...a}));
+    // El catálogo de fábrica manda; del plan guardado solo se rescatan los subtemas
+    APPS = APPS_BASE.map(b => ({ ...b, mods:[ ...(b.mods || []).map(m => ({ ...m })),
+        ...(((g.apps || []).find(x => x.id === b.id) || {}).mods || []).filter(m => m.extra) ] }))
+      .concat((g.apps || []).filter(a => !APPS_BASE.some(b => b.id === a.id)));
     TAREAS = g.tareas.map(t => ({ etapa:'cap', ...t }));   // planes viejos: todo era capacitación
+    ABIERTAS = g.abiertas || {};
+    BORRADAS = g.borradas || {};
+    ORDEN = { apps:(g.orden && g.orden.apps) || [], pistas:(g.orden && g.orden.pistas) || {} };
+    corregirFinde();
+    sincronizarExtras();
     COLAPSADOS = g.colapsados || {}; MODO = g.modo || 'app';
     VISTA_G = g.vista || 'resumen'; ZOOM = g.zoom || 'dia';
     [...document.querySelectorAll('#vistaG button')].forEach(b => b.classList.toggle('on', b.dataset.g === VISTA_G));
