@@ -762,7 +762,7 @@ function sincronizarExtras(){
   vistos.forEach(({ nom, general }, key) => {
     const [aid, mid] = key.split(':');
     let a = APPS.find(x => x.id === aid);
-    if (!a){ a = { id:aid, nom:aid === 'gen' ? 'General' : aid, color:'#64748b', mods:[] }; APPS.push(a); }
+    if (!a){ a = { id:aid, nom:aid, color:'#64748b', mods:[], propia:true }; APPS.push(a); }
     a.mods = a.mods || [];
     const m = a.mods.find(x => x.id === mid);
     if (m){ m.nom = nom; m.extra = true; m.general = general; }
@@ -1541,15 +1541,14 @@ function borrarApp(id){
 /* Una columna más en Configuración: la agrega el usuario, con su fecha por campamento */
 function nuevoTrabajo(appId){
   const sel = document.getElementById('trApp');
-  sel.innerHTML = APPS.filter(a => a.id !== 'gen').map(a => `<option value="${esc(a.id)}">${esc(a.nom)}</option>`).join('') +
-    `<option value="gen">General</option>`;
+  sel.innerHTML = APPS.map(a => `<option value="${esc(a.id)}">${esc(a.nom)}</option>`).join('');
   document.getElementById('trTipo').innerHTML = Object.keys(TIPOS)
     .map(k => `<option value="${k}">${esc(TIPOS[k].nom)}</option>`).join('');
   document.getElementById('trTipo').value = 'qa';
   document.getElementById('trNom').value = '';
-  document.getElementById('trAlc').value = appId ? 'suc' : 'gen';
-  if (appId && (APPS.some(a => a.id === appId) || appId === 'gen')) sel.value = appId;
-  document.getElementById('trTit').textContent = appId ? `Actividad de ${app(appId).nom}` : 'Trabajo nuevo';
+  document.getElementById('trAlc').value = 'suc';
+  if (appId && APPS.some(a => a.id === appId)) sel.value = appId;
+  document.getElementById('trTit').textContent = appId && app(appId) ? `Actividad de ${app(appId).nom}` : 'Actividad nueva';
   document.getElementById('ovlTr').hidden = false;
   setTimeout(() => document.getElementById('trNom').focus(), 40);
 }
@@ -1558,8 +1557,8 @@ function crearTrabajo(){
   const nom = document.getElementById('trNom').value.trim();
   const aid = document.getElementById('trApp').value;
   if (!nom){ toast('Ponle nombre al trabajo', true); return; }
-  let a = APPS.find(x => x.id === aid);
-  if (!a){ a = { id:'gen', nom:'General', color:'#64748b', mods:[] }; APPS.push(a); }
+  const a = APPS.find(x => x.id === aid);
+  if (!a){ toast('Elige la aplicación', true); return; }
   a.mods = a.mods || [];
   const tipo = TIPOS[document.getElementById('trTipo').value] ? document.getElementById('trTipo').value : 'cap';
   const raiz = `x${tipo}_` + (nom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -1589,7 +1588,7 @@ function borrarTrabajo(key){
   BORRADAS[key] = d2s(hoy());
   const a = APPS.find(x => x.id === p.app);
   if (a) a.mods = (a.mods || []).filter(m => m.id !== p.mod);
-  APPS = APPS.filter(x => APPS_BASE.some(b => b.id === x.id) || (x.mods || []).length);
+  APPS = APPS.filter(x => APPS_BASE.some(b => b.id === x.id) || x.propia || (x.mods || []).length);
   guardar(); pintarCfg(); render(); pintarAsis();
 }
 
