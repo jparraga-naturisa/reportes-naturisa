@@ -153,6 +153,8 @@ body{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
             line-height:18px; font-size:13px; font-weight:800; color:var(--primary); background:#eaf0f6; }
 .lrow .mas:hover{ background:var(--primary); color:#fff; }
 .lrow.hijo{ padding-left:16px; gap:6px; background:#fbfcfe; font-size:11px; }
+.lrow.nueva{ background:#fff; }
+.lrow.nueva .btn{ font-size:11px; padding:3px 9px; }
 .lrow.act{ padding-left:20px; background:#fafcfe; }
 .lrow.act .nm{ font-size:11.5px; }
 .lrow.act .pill.sm{ width:8px; height:8px; }
@@ -434,7 +436,7 @@ tr.secc b{ margin-left:8px; font-size:11px; }
 <div class="hdr">
   <div class="brand">
     <div class="accent">NATURISA · Capacitaciones</div>
-    <div class="sub">Parámetros · Cosecha Diaria · Combustible</div>
+    <div class="sub" id="subApps">Parámetros · Cosecha Diaria · Combustible</div>
   </div>
   <div class="tabs" id="tabs">
     <button data-v="tab" class="on">Tablero</button>
@@ -606,6 +608,25 @@ tr.secc b{ margin-left:8px; font-size:11px; }
   </div>
 </div>
 
+<!-- Aplicación nueva -->
+<div class="ovl" id="ovlApp" hidden onclick="if(event.target===this) cerrarApp()">
+  <div class="modal" style="max-width:400px">
+    <h3>Aplicación nueva</h3>
+    <div class="bd">
+      <div class="f"><label>Nombre</label>
+        <input type="text" id="apNom" maxlength="40" placeholder="Nombre de la aplicación"
+               onkeydown="if(event.key==='Enter'){event.preventDefault(); crearApp();}"></div>
+      <div class="f" style="margin-bottom:0"><label>Color</label>
+        <input type="color" id="apColor" value="#7c3aed" style="height:34px; padding:2px 4px;"></div>
+    </div>
+    <div class="ft">
+      <div class="spacer"></div>
+      <button class="btn ghost sm" onclick="cerrarApp()">Cancelar</button>
+      <button class="btn sm" onclick="crearApp()">Agregar</button>
+    </div>
+  </div>
+</div>
+
 <!-- Trabajo nuevo -->
 <div class="ovl" id="ovlTr" hidden onclick="if(event.target===this) cerrarTrabajo()">
   <div class="modal" style="max-width:420px">
@@ -650,6 +671,7 @@ const LUGARES_EXTRA = [{ id:'__matriz', nom:'Matriz / oficina' }, { id:'__virtua
 const APPS_BASE = [
   { id:'par', nom:'Parámetros',     color:'#2d6a9f' },
   { id:'cos', nom:'Cosecha Diaria', color:'#00b4d8' },
+  { id:'lar', nom:'Pedido de larvas', color:'#0f766e' },
   // Combustible se capacita módulo a módulo: cada uno lleva su propia fecha y su avance
   { id:'com', nom:'Combustible',    color:'#f59e0b', mods:[
       { id:'rec', nom:'Recepción',     color:'#f59e0b' },
@@ -748,7 +770,7 @@ function sincronizarExtras(){
   });
   // lo que ya no tiene actividades se retira: alguien lo borró desde otro equipo
   APPS.forEach(a => { if (a.mods) a.mods = a.mods.filter(m => !m.extra || vistos.has(`${a.id}:${m.id}`)); });
-  APPS = APPS.filter(a => APPS_BASE.some(b => b.id === a.id) || (a.mods || []).length);
+  APPS = APPS.filter(a => APPS_BASE.some(b => b.id === a.id) || a.propia || (a.mods || []).length);
 }
 const pistaNom = k => { const p = pistas().find(x => x.key === k); return p ? (p.grupo ? `${p.grupo} · ${p.nom}` : p.nom) : '—'; };
 const pistaDe = t => t.mod ? `${t.app}:${t.mod}` : t.app;
@@ -765,6 +787,7 @@ const ARRANQUE = {
   par:{ aud:'Biólogos y jefes de campamento',     resp:'Producción' },
   cos:{ aud:'Jefes de cosecha y administradores', resp:'Producción' },
   com:{ aud:'Bodega, campamento y transporte',    resp:'Bodega' },
+  lar:{ aud:'Biólogos y jefes de campamento',     resp:'Producción' },
 };
 
 /* Catálogo de respaldo: granjas de D1 al 17-nov-2026 */
@@ -1059,6 +1082,9 @@ function celdaBajo(x, y, el){
 
 /* ══════════════ Render del Gantt ══════════════ */
 function render(){
+  // el subtítulo nombra las aplicaciones que hay, incluidas las agregadas
+  const sub = document.getElementById('subApps');
+  if (sub) sub.textContent = appsOrdenadas().map(a => a.nom).join(' · ');
   resumen();
   pintarFiltrosG();
   const vis = visibles();
@@ -1275,7 +1301,9 @@ function cuerpoResumen(m, vis){
     (!q || (s.nom + ' ' + s.cluster + ' ' + sucCod(s.id)).toLowerCase().includes(q)));
 
   const PS = pistas();
-  const grupos = appsOrdenadas().map(a => ({ a, ps:PS.filter(p => p.app === a.id) })).filter(g => g.ps.length);
+  // una aplicación propia se muestra aunque todavía no tenga actividades
+  const grupos = appsOrdenadas().map(a => ({ a, ps:PS.filter(p => p.app === a.id) }))
+                                .filter(g => g.ps.length || g.a.propia);
   const sueltas = vis.filter(t => !t.app);
 
   let lh = '', rh = '', alto = 0, nFilas = 0;
@@ -1302,7 +1330,9 @@ function cuerpoResumen(m, vis){
                  <button class="ord" title="Subir" onclick="event.stopPropagation(); moverApp('${esc(a.id)}', -1)">▲</button>
                  <button class="ord" title="Bajar" onclick="event.stopPropagation(); moverApp('${esc(a.id)}', 1)">▼</button></span>
                <button class="mas" title="Agregar una actividad a ${esc(a.nom)}"
-                       onclick="event.stopPropagation(); nuevoTrabajo('${esc(a.id)}')">+</button></span>
+                       onclick="event.stopPropagation(); nuevoTrabajo('${esc(a.id)}')">+</button>
+               ${a.propia ? `<button class="del" title="Quitar esta aplicación"
+                       onclick="event.stopPropagation(); borrarApp('${esc(a.id)}')">✕</button>` : ''}</span>
              <span class="fe"><b>${esc(fA.ini)}</b></span>
              <span class="fe"><b>${esc(fA.fin)}</b></span>
              <span class="pct">${resumenPct(todas)}%</span></div>`;
@@ -1377,6 +1407,13 @@ function cuerpoResumen(m, vis){
     rh += `<div class="rrow" style="height:${H_A}px">${barraDe(sueltas, '#64748b', 'Otras actividades', m)}</div>`;
     alto += H_A; nFilas++;
   }
+
+  // la última fila: agregar una aplicación
+  lh += `<div class="lrow nueva" style="height:${H_P}px">
+           <span class="nmc"><button class="btn ghost sm" onclick="nuevaApp()">+ Aplicación</button></span>
+           <span></span><span></span><span></span></div>`;
+  rh += `<div class="rrow" style="height:${H_P}px"></div>`;
+  alto += H_P;
 
   return { lh, rh, alto, nFilas, titulo:'Aplicación · actividad · finca' };
 }
@@ -1454,19 +1491,65 @@ function avancePista(key){
 /* Los números del plan viven en el Tablero; el cronograma va limpio */
 function resumen(){ pintarTablero(); }
 
+/* ══════════════ Aplicaciones propias ══════════════ */
+/* Se guardan en D1 como una fila de catálogo (etapa 'cat'), así las ven todos */
+const filaCatApp = a => ({ id:'cat-' + a.id, app:a.id, etapa:'cat', sub_id:null, sucursal:'',
+  nombre:a.nom, responsable:'', dirigido_a:'', fecha_ini:'', fecha_fin:'', avance:0, notas:a.color });
+
+function nuevaApp(){
+  document.getElementById('apNom').value = '';
+  const col = ['#7c3aed','#0ea5e9','#10b981','#ef4444','#f59e0b','#0f766e','#be185d'];
+  document.getElementById('apColor').value = col[APPS.length % col.length];
+  document.getElementById('ovlApp').hidden = false;
+  setTimeout(() => document.getElementById('apNom').focus(), 40);
+}
+function cerrarApp(){ document.getElementById('ovlApp').hidden = true; }
+
+function crearApp(){
+  const nom = document.getElementById('apNom').value.trim();
+  if (!nom){ toast('Ponle nombre a la aplicación', true); return; }
+  const raiz = 'a' + (nom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                         .replace(/[^a-z0-9]/g, '').slice(0, 10) || 'app');
+  let id = raiz, n = 2;
+  while (APPS.some(a => a.id === id)) id = raiz + (n++);
+  const a = { id, nom, color:document.getElementById('apColor').value || '#64748b', mods:[], propia:true };
+  APPS.push(a);
+  delete BORRADAS['app:' + id];
+  ORDEN.apps = appsOrdenadas().map(x => x.id);
+  guardar();
+  enviar({ m:'PUT', url:D1 + '/plan', body:{ actividades:[filaCatApp(a)] } });
+  cerrarApp(); render();
+  nuevoTrabajo(id);                      // de una vez, su primera actividad
+}
+
+function borrarApp(id){
+  const a = APPS.find(x => x.id === id); if (!a || !a.propia) return;
+  const suyas = TAREAS.filter(t => t.app === id);
+  if (!confirm(`¿Quitar la aplicación «${a.nom}»${suyas.length ? ` y sus ${suyas.length} actividades` : ''}?`)) return;
+  pistas().filter(p => p.app === id).forEach(p => BORRADAS[p.key] = d2s(hoy()));
+  BORRADAS['app:' + id] = d2s(hoy());
+  suyas.forEach(t => borrarActividadD1(t.id));
+  TAREAS = TAREAS.filter(t => t.app !== id);
+  borrarActividadD1('cat-' + id);
+  APPS = APPS.filter(x => x.id !== id);
+  ORDEN.apps = ORDEN.apps.filter(x => x !== id);
+  delete ORDEN.pistas[id];
+  guardar(); render(); pintarAsis();
+}
+
 /* ══════════════ Trabajos propios ══════════════ */
 /* Una columna más en Configuración: la agrega el usuario, con su fecha por campamento */
 function nuevoTrabajo(appId){
   const sel = document.getElementById('trApp');
-  sel.innerHTML = APPS_BASE.map(a => `<option value="${esc(a.id)}">${esc(a.nom)}</option>`).join('') +
+  sel.innerHTML = APPS.filter(a => a.id !== 'gen').map(a => `<option value="${esc(a.id)}">${esc(a.nom)}</option>`).join('') +
     `<option value="gen">General</option>`;
   document.getElementById('trTipo').innerHTML = Object.keys(TIPOS)
     .map(k => `<option value="${k}">${esc(TIPOS[k].nom)}</option>`).join('');
   document.getElementById('trTipo').value = 'qa';
   document.getElementById('trNom').value = '';
   document.getElementById('trAlc').value = appId ? 'suc' : 'gen';
-  if (appId && (APPS_BASE.some(a => a.id === appId) || appId === 'gen')) sel.value = appId;
-  document.getElementById('trTit').textContent = appId ? `Subtema de ${app(appId).nom}` : 'Trabajo nuevo';
+  if (appId && (APPS.some(a => a.id === appId) || appId === 'gen')) sel.value = appId;
+  document.getElementById('trTit').textContent = appId ? `Actividad de ${app(appId).nom}` : 'Trabajo nuevo';
   document.getElementById('ovlTr').hidden = false;
   setTimeout(() => document.getElementById('trNom').focus(), 40);
 }
@@ -1853,7 +1936,15 @@ const borrarActividadD1  = id => enviar({ m:'DELETE', url:`${D1}/plan?id=${encod
 /* Al abrir: lo que ya está en D1 manda; si está vacío, se siembra el plan */
 async function cargarDeD1(){
   const j = await api(D1);
-  const filas = Array.isArray(j.plan) ? j.plan : [];
+  const todas = Array.isArray(j.plan) ? j.plan : [];
+  // las filas de catálogo traen las aplicaciones propias, no son actividades
+  todas.filter(f => (f.etapa || '') === 'cat').forEach(f => {
+    if (BORRADAS['app:' + f.app]){ borrarActividadD1(f.id); return; }
+    const a = APPS.find(x => x.id === f.app);
+    if (a){ a.nom = f.nombre || a.nom; a.color = f.notas || a.color; a.propia = true; }
+    else APPS.push({ id:f.app, nom:f.nombre || f.app, color:f.notas || '#64748b', mods:[], propia:true });
+  });
+  const filas = todas.filter(f => (f.etapa || '') !== 'cat');
   // Lo que está en D1 manda, pero el plan base completa lo que falte: si una carga anterior
   // no llegó entera, no se pierden las aplicaciones que no alcanzaron a subir.
   const porId = new Map(planBase().map(t => [t.id, t]));
