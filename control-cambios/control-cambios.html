@@ -17,30 +17,42 @@
 html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text)}
 body{display:flex;flex-direction:column;overflow:hidden;height:100vh}
 
-/* ── App shell ── */
-.app-shell{display:flex;height:100vh;overflow:hidden}
+/* ── App shell: barra de navegación arriba ── */
+.app-shell{display:flex;flex-direction:column;height:100vh;overflow:hidden;background:var(--bg)}
 
-/* ── Sidebar ── */
-.sidebar{width:220px;background:#1a3a5c;display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
-.sidebar-logo{padding:14px 16px 12px;display:flex;flex-direction:column;gap:2px;border-bottom:none}
-.sidebar-logo-icon{display:none}
-.sidebar-logo-text{font-size:15px;font-weight:800;color:#4db8ff;line-height:1.2;letter-spacing:.5px}
-.sidebar-logo-sub{font-size:11px;color:rgba(255,255,255,.45);font-weight:400}
-.sidebar-logo-date{font-size:10px;color:rgba(255,255,255,.3);margin-top:2px}
-.sidebar-nav{padding:4px 8px;flex:1}
-.sidebar-section{display:none}
-.tab{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:6px;font-size:13px;font-weight:400;color:rgba(255,255,255,.55);cursor:pointer;transition:all .15s;margin-bottom:1px;border-bottom:none;border-left:3px solid transparent}
-.tab:hover{color:rgba(255,255,255,.85)}
-.tab.active{color:#fff;font-weight:500;border-left-color:#4db8ff}
-.tab svg{flex-shrink:0;opacity:.5}
+/* ── Navbar ── */
+.navbar{height:64px;background:var(--primary);display:flex;align-items:stretch;flex-shrink:0}
+.nav-brand{display:flex;align-items:center;gap:9px;padding:0 22px 0 20px;color:#fff;
+  font-size:19px;font-weight:800;letter-spacing:.2px;white-space:nowrap}
+.nav-brand svg{flex-shrink:0;color:#4db8ff}
+.nav-tabs{display:flex;align-items:stretch;min-width:0;overflow-x:auto}
+.tab{display:flex;align-items:center;gap:8px;padding:0 18px;font-size:13.5px;font-weight:500;
+  color:rgba(255,255,255,.62);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.tab:hover{color:#fff;background:rgba(255,255,255,.07)}
+.tab.active{color:#fff;font-weight:600;background:rgba(255,255,255,.13)}
+.tab svg{flex-shrink:0;opacity:.7}
 .tab.active svg{opacity:1}
-.sidebar-footer{padding:14px 12px;border-top:1px solid rgba(255,255,255,.08);margin-top:auto}
+.nav-right{margin-left:auto;display:flex;align-items:stretch;flex-shrink:0}
+.nav-app{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:2px;
+  padding:0 22px;background:rgba(255,255,255,.1);border-radius:14px 0 0 14px}
+.nav-app-title{font-size:14px;font-weight:700;color:#fff;white-space:nowrap}
+.nav-app-date{font-size:11px;color:rgba(255,255,255,.55);white-space:nowrap}
+.nav-user{position:relative;display:flex;align-items:center;gap:10px;padding:0 20px 0 16px;
+  background:rgba(255,255,255,.1);cursor:pointer;user-select:none}
+.nav-user:hover{background:rgba(255,255,255,.16)}
+.nav-user .avatar{width:34px;height:34px;border-radius:50%;background:#2d7dd2;color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.nav-user-name{font-size:13px;font-weight:600;color:#fff;white-space:nowrap}
+.nav-user svg{color:rgba(255,255,255,.7)}
+.nav-menu{display:none;position:absolute;top:58px;right:14px;background:var(--card);
+  border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 32px rgba(15,34,56,.22);
+  padding:6px;min-width:170px;z-index:900}
+.nav-menu.open{display:block}
+.nav-menu .nav-menu-rol{padding:8px 12px 6px;font-size:11px;color:var(--muted);border-bottom:1px solid var(--border);margin-bottom:4px}
+.nav-menu button{display:block;width:100%;text-align:left;padding:9px 12px;border:none;background:none;
+  border-radius:7px;font-size:13px;font-family:inherit;color:var(--text);cursor:pointer}
+.nav-menu button:hover{background:var(--bg)}
 
-/* ── Main area ── */
-.main-area{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
-.topbar{height:52px;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0}
-.topbar-title{font-size:15px;font-weight:700;color:var(--text)}
-.topbar-right{display:flex;align-items:center;gap:12px}
 .content{flex:1;overflow-y:auto;padding:20px 24px}
 
 /* ── Header compat (keep for login) ── */
@@ -67,11 +79,40 @@ body{display:flex;flex-direction:column;overflow:hidden;height:100vh}
 .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
 .fg{display:flex;flex-direction:column;gap:4px}
 .fg label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
-.fg input,.fg select,.fg textarea{padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:#fff;width:100%;font-family:inherit;transition:border-color .15s}
-.fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:var(--primary-light)}
+.fg input,.fg select,.fg textarea{padding:8px 11px;border:1px solid var(--border);border-radius:7px;font-size:13px;background:#fff;color:var(--text);width:100%;font-family:inherit;transition:border-color .15s,box-shadow .15s}
+.fg input,.fg select{height:38px}
+.fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:var(--primary-light);box-shadow:0 0 0 3px rgba(0,180,216,.18)}
+.fg input::placeholder,.fg textarea::placeholder{color:#94a3b8}
 .fg textarea{resize:vertical;min-height:70px}
 .fg-full{grid-column:1/-1}
 .form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+
+/* ── Modal de solicitud ──
+   Cabecera navy, el cuerpo en dos grupos y rejilla de 12 columnas: con anchos
+   explicitos (4/6/12) no quedan celdas huerfanas como con auto-fit. ── */
+.reg-overlay{display:none;position:fixed;inset:0;background:rgba(15,34,56,.5);z-index:1000;overflow-y:auto;padding:24px 20px;align-items:flex-start;justify-content:center}
+.reg-modal{background:var(--card);border-radius:14px;width:100%;max-width:840px;overflow:hidden;box-shadow:0 24px 64px rgba(15,34,56,.3)}
+.reg-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:18px 24px;background:var(--primary)}
+.reg-title{font-size:16px;font-weight:700;color:#fff;letter-spacing:.2px}
+.reg-sub{font-size:12px;color:rgba(255,255,255,.6);margin-top:3px}
+.reg-sub b{color:#4db8ff;font-weight:600}
+.reg-close{background:rgba(255,255,255,.12);border:none;color:#fff;width:28px;height:28px;border-radius:8px;font-size:17px;line-height:1;cursor:pointer;flex-shrink:0;transition:background .15s}
+.reg-close:hover{background:rgba(255,255,255,.24)}
+.reg-close:focus-visible{outline:2px solid #4db8ff;outline-offset:2px}
+.reg-body{padding:22px 24px 6px;display:flex;flex-direction:column;gap:22px}
+.reg-group-title{font-size:11px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:.8px;display:flex;align-items:center;gap:10px;margin-bottom:13px}
+.reg-group-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.reg-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.reg-grid .c4{grid-column:span 4}
+.reg-grid .c6{grid-column:span 6}
+.reg-grid .c12{grid-column:span 12}
+.reg-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;margin-top:18px;background:var(--bg);border-top:1px solid var(--border)}
+.fg label .req{color:var(--danger);margin-left:3px}
+.detail-fecha{padding:4px 9px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit;color:var(--text);background:var(--card)}
+.detail-fecha:focus{outline:none;border-color:var(--primary-light);box-shadow:0 0 0 3px rgba(0,180,216,.18)}
+.fg.err input,.fg.err select,.fg.err textarea{border-color:var(--danger);box-shadow:0 0 0 3px rgba(239,68,68,.14)}
+.fg.err label{color:var(--danger)}
+@media(max-width:760px){.reg-grid .c4,.reg-grid .c6{grid-column:span 12}}
 
 /* ── Buttons ── */
 .btn{padding:8px 18px;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;transition:opacity .15s}
@@ -100,6 +141,75 @@ tbody tr:hover td{background:var(--bg)}
 tbody tr:last-child td{border-bottom:none}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 .empty-row td{text-align:center;color:var(--muted);padding:40px;font-style:italic}
+
+/* ── Selector de estado en el historial: se lee como una pastilla y se usa como un control ── */
+.est-sel{appearance:none;-webkit-appearance:none;border:1px solid transparent;border-radius:999px;
+  padding:5px 25px 5px 23px;font-size:11.5px;font-weight:600;font-family:inherit;cursor:pointer;
+  background-repeat:no-repeat,no-repeat;background-position:9px center,right 9px center;background-size:7px 7px,9px;
+  background-image:radial-gradient(circle at 50% 50%,var(--dot) 0 49%,transparent 50%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%23475569' stroke-width='1.6' stroke-linecap='round'/></svg>")}
+.est-sel:focus{outline:none;box-shadow:0 0 0 3px rgba(0,180,216,.22)}
+.est-sel.abierto{--dot:#e11d48;background-color:#fff1f2;color:#be123c;border-color:#fecdd3}
+.est-sel.progreso{--dot:#f59e0b;background-color:#fffbeb;color:#b45309;border-color:#fde68a}
+.est-sel.resuelto{--dot:#10b981;background-color:#f0fdf4;color:#15803d;border-color:#bbf7d0}
+
+/* ══ Historial: barra de filtros, pestanas de estado y filas en tarjeta ══ */
+.hist-bar{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;
+  background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:14px 18px;box-shadow:0 1px 6px rgba(15,34,56,.06)}
+.hist-field{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1 1 170px}
+.hist-field select{width:100%}
+.hist-field>label{font-size:11px;font-weight:600;color:var(--muted)}
+.hist-field select{height:38px;padding:0 11px;border:1px solid var(--border);
+  border-radius:8px;background:var(--card);color:var(--text);font-size:13px;font-family:inherit;min-width:0}
+.hist-field select:focus{outline:none;border-color:var(--primary-light);
+  box-shadow:0 0 0 3px rgba(0,180,216,.16)}
+.hist-field.periodo{flex:0 0 auto}
+.hist-periodo{display:flex;gap:8px}
+.hist-periodo select{width:auto}
+.hist-periodo select:first-child{width:96px}
+.hist-periodo select:last-child{width:132px}
+.hist-bar-actions{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding-bottom:1px}
+
+.hist-tabs{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:18px 2px 10px}
+.hist-tab{display:inline-flex;align-items:center;gap:8px;padding:8px 15px;border:1px solid var(--border);
+  border-radius:999px;background:var(--card);color:var(--text);font-size:12.5px;font-weight:600;
+  font-family:inherit;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.hist-tab:hover{border-color:var(--primary-light)}
+.hist-tab .dot{width:8px;height:8px;border-radius:50%;background:var(--dot,#94a3b8);flex-shrink:0}
+.hist-tab .n{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:19px;
+  padding:0 6px;border-radius:999px;background:var(--bg);color:var(--muted);font-size:11px;font-weight:700}
+.hist-tab.todas{--dot:#2d6a9f}
+.hist-tab.abierto{--dot:#e11d48}
+.hist-tab.progreso{--dot:#f59e0b}
+.hist-tab.resuelto{--dot:#10b981}
+.hist-tab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.hist-tab.active .dot{background:#fff}
+.hist-tab.active .n{background:rgba(255,255,255,.18);color:#fff}
+.hist-count{margin-left:auto;font-size:12px;color:var(--muted)}
+
+.hist-scroll{overflow-x:auto;padding-bottom:4px}
+.hist-tbl{width:100%;border-collapse:separate;border-spacing:0 8px;font-size:13px}
+.hist-tbl thead th{background:transparent;border:none;padding:2px 16px 4px;font-size:10.5px;
+  font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;white-space:nowrap}
+.hist-tbl tbody tr{box-shadow:0 1px 3px rgba(15,34,56,.08)}
+.hist-tbl tbody td{background:var(--card);border:none;border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);padding:13px 16px;vertical-align:middle}
+.hist-tbl tbody td:first-child{border-left:4px solid var(--border);
+  border-top-left-radius:10px;border-bottom-left-radius:10px}
+.hist-tbl tbody td:last-child{border-right:1px solid var(--border);
+  border-top-right-radius:10px;border-bottom-right-radius:10px}
+.hist-tbl tbody tr:hover td{background:#f8fafc}
+.hist-tbl tbody tr.e-abierto  td:first-child{border-left-color:#e11d48}
+.hist-tbl tbody tr.e-progreso td:first-child{border-left-color:#f59e0b}
+.hist-tbl tbody tr.e-resuelto td:first-child{border-left-color:#10b981}
+.hist-tbl .empty-row td{background:var(--card);border-radius:10px;border-left:4px solid var(--border)}
+.hist-id{font-size:13.5px;font-weight:700;color:var(--text)}
+.hist-ver{padding:5px 13px;border:1px solid var(--border);border-radius:7px;background:var(--card);
+  font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text)}
+.hist-ver:hover{border-color:var(--primary-light);color:var(--primary)}
+.hist-del{padding:5px 9px;border:1px solid #fecdd3;border-radius:7px;background:#fff1f2;
+  font-size:12px;font-family:inherit;cursor:pointer;color:#be123c}
 
 /* ── Status badges ── */
 .badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap;border:1px solid transparent}
@@ -167,9 +277,7 @@ tbody tr:last-child td{border-bottom:none}
 .login-card .btn-login:hover{opacity:.88}
 .user-chip{display:flex;align-items:center;gap:7px;font-size:12px;opacity:.9}
 .user-chip .avatar{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px}
-.sidebar-footer .avatar{width:32px;height:32px;border-radius:50%;background:#2d7dd2;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
-.btn-logout{padding:4px 12px;border:1px solid rgba(255,255,255,.35);border-radius:5px;background:transparent;color:#fff;font-size:11px;font-weight:600;cursor:pointer;transition:background .15s}
-.btn-logout:hover{background:rgba(255,255,255,.15)}
+
 
 /* ── Tabla usuarios ── */
 .usr-tbl{width:100%;border-collapse:collapse;font-size:13px}
@@ -207,7 +315,7 @@ tbody tr:last-child td{border-bottom:none}
 
 /* ── Responsive ── */
 @media(max-width:600px){
-  .sidebar{width:180px}.content{padding:14px}.form-grid{grid-template-columns:1fr}
+  .nav-app{display:none}.nav-user-name{display:none}.content{padding:14px}.form-grid{grid-template-columns:1fr}
   .kpi-grid{grid-template-columns:repeat(2,1fr)}.table-search input{width:140px}
 }
 </style>
@@ -228,62 +336,39 @@ tbody tr:last-child td{border-bottom:none}
 </div>
 
 <div class="app-shell" id="app-shell" style="display:none">
-  <!-- ── Sidebar ── -->
-  <aside class="sidebar">
-    <div class="sidebar-logo">
-      <div class="sidebar-logo-text">NATURISA</div>
-      <div class="sidebar-logo-date" id="sidebar-date"></div>
-      <div class="sidebar-logo-sub">Control de Cambios</div>
-    </div>
-    <nav class="sidebar-nav">
-      <div class="sidebar-section">Principal</div>
-      <div class="tab active" onclick="showTab('dashboard')">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-        Dashboard
-      </div>
-      <div class="tab" onclick="showTab('historial')">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
-        Historial
-      </div>
-      <div class="sidebar-section">Admin</div>
-      <div class="tab" id="tab-btn-usuarios" style="display:none" onclick="showTab('usuarios')">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-        Usuarios
-      </div>
-      <div class="tab" id="tab-btn-config" style="display:none" onclick="showTab('config')">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-        Configuración
-      </div>
+  <!-- ── Barra de navegación ── -->
+  <header class="navbar">
+    <div class="nav-brand"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 13c2.6-3.4 5.2-3.4 7.8 0s5.2 3.4 7.8 0 5.2-3.4 7.8 0"/><path d="M3 21c2.6-3.4 5.2-3.4 7.8 0s5.2 3.4 7.8 0 5.2-3.4 7.8 0"/></svg> Naturisa</div>
+    <nav class="nav-tabs">
+      <div class="tab active" onclick="showTab('dashboard')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg> Dashboard</div>
+      <div class="tab" onclick="showTab('historial')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg> Historial</div>
+      <div class="tab" id="tab-btn-usuarios" style="display:none" onclick="showTab('usuarios')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg> Usuarios</div>
+      <div class="tab" id="tab-btn-config" style="display:none" onclick="showTab('config')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg> Configuración</div>
     </nav>
-    <div class="sidebar-footer">
-      <div id="hdr-user" style="display:none">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-          <div class="avatar" id="hdr-avatar" style="flex-shrink:0"></div>
-          <div>
-            <div id="hdr-username" style="font-size:12px;font-weight:600;color:#fff"></div>
-            <div style="font-size:10px;color:rgba(255,255,255,.4)">Usuario</div>
-          </div>
+    <div class="nav-right">
+      <div class="nav-app">
+        <div class="nav-app-title">Control de Cambios</div>
+        <div class="nav-app-date" id="hdr-date"></div>
+      </div>
+      <div class="nav-user" id="hdr-user" style="display:none" onclick="toggleUserMenu(event)">
+        <div class="avatar" id="hdr-avatar"></div>
+        <span class="nav-user-name" id="hdr-username"></span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+        <div class="nav-menu" id="nav-menu">
+          <div class="nav-menu-rol" id="nav-menu-rol">Usuario</div>
+          <button onclick="doLogout()">Cerrar sesión</button>
         </div>
-        <button class="btn-logout" onclick="doLogout()" style="width:100%;text-align:center;padding:7px;border-radius:6px;background:rgba(255,255,255,.08);border:none;color:rgba(255,255,255,.6);font-size:12px;cursor:pointer">Cerrar sesión</button>
       </div>
     </div>
-  </aside>
+  </header>
 
-  <!-- ── Main ── -->
-  <div class="main-area">
-    <div class="topbar">
-      <span class="topbar-title" id="topbar-title">Dashboard</span>
-      <div class="topbar-right">
-        <span id="hdr-date" style="font-size:12px;color:var(--muted)"></span>
-      </div>
-    </div>
-    <main class="content">
+  <main class="content">
 <!-- ═══════════════════ CONTENT ═══════════════════ -->
 
   <!-- ── TAB: Dashboard ── -->
   <div id="tab-dashboard">
 
-    <!-- Filtro global (KPIs + Áreas + Departamentos) -->
+    <!-- Filtro global del dashboard -->
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap">
       <span style="font-size:13px;font-weight:600;color:var(--muted)">Filtrar:</span>
       <select id="dash-filter-anio" onchange="renderDashboard()" style="padding:4px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:var(--card);color:var(--text)">
@@ -302,20 +387,14 @@ tbody tr:last-child td{border-bottom:none}
 
     <div class="kpi-grid" id="kpi-grid"></div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
-      <div class="chart-card">
-        <div class="chart-title">Casos por Área</div>
-        <div id="dash-areas"></div>
-      </div>
-      <div class="chart-card">
-        <div class="chart-title">Departamentos — intervención en casos</div>
-        <div id="dept-cards"></div>
-      </div>
+    <div class="chart-card" style="margin-bottom:20px">
+      <div class="chart-title">Casos por Área</div>
+      <div id="dash-areas"></div>
     </div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
       <div class="chart-card">
-        <div class="chart-title">Top Solicitantes</div>
+        <div class="chart-title">Top Áreas</div>
         <div style="height:220px"><canvas id="dash-top-usuarios"></canvas></div>
       </div>
       <div class="chart-card">
@@ -348,101 +427,107 @@ tbody tr:last-child td{border-bottom:none}
 
   </div>
 
-  <!-- ── MODAL: Nuevo Registro ── -->
-  <div id="modal-registro" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;overflow-y:auto;padding:20px">
-    <div style="background:var(--card);border-radius:12px;max-width:780px;margin:0 auto;padding:24px;position:relative">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
-        <div class="section-title" style="margin:0" id="modal-registro-title">Nuevo Registro</div>
-        <button onclick="closeNuevoRegistroModal()" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted)">×</button>
+  <!-- ── MODAL: Nueva solicitud ── -->
+  <div id="modal-registro" class="reg-overlay">
+    <div class="reg-modal">
+      <div class="reg-head">
+        <div>
+          <div class="reg-title" id="modal-registro-title">Nueva solicitud de cambio</div>
+          <div class="reg-sub">Reportada el <b id="f-fecha-txt">–</b></div>
+        </div>
+        <button class="reg-close" onclick="closeNuevoRegistroModal()" aria-label="Cerrar">&times;</button>
       </div>
-      <div class="form-grid">
-        <div class="fg">
-          <label>Fecha de Reporte</label>
-          <input type="date" id="f-fecha" readonly style="background:#f1f5f9;color:var(--muted);cursor:default">
-        </div>
-        <div class="fg">
-          <label>Área</label>
-          <select id="f-area" onchange="updateModulos()">
-            <option value="">-- Seleccionar --</option>
-            <option>Bodega</option>
-            <option>Producción</option>
-          </select>
-        </div>
-        <div class="fg">
-          <label>Módulo</label>
-          <select id="f-modulo" onchange="updateDescripciones();updatePrioridad()">
-            <option value="">-- Selecciona el área primero --</option>
-          </select>
-        </div>
-        <div class="fg">
-          <label>Sucursal</label>
-          <select id="f-sucursal">
-            <option value="">-- Seleccionar --</option>
-            <option value="A1">A1 - Acualit 1</option>
-            <option value="A2">A2 - Acualit 2</option>
-            <option value="AM">AM - Matriz AM</option>
-            <option value="AP">AP - Acopio Pesjoya</option>
-            <option value="AR">AR - Acopio Río Nilo</option>
-            <option value="BO">BO - Bonanza</option>
-            <option value="BR">BR - Biorey</option>
-            <option value="CA">CA - Camaron</option>
-            <option value="CO">CO - Coaque</option>
-            <option value="CR">CR - Camino Real</option>
-            <option value="ES">ES - Esteromar</option>
-            <option value="FI">FI - Fincacua</option>
-            <option value="GO">GO - Golfomar</option>
-            <option value="GR">GR - Granmar</option>
-            <option value="IN">IN - Inducam</option>
-            <option value="JO">JO - Josefina</option>
-            <option value="KA">KA - Kamaclusa</option>
-            <option value="LA">LA - Lanconor</option>
-            <option value="LG">LG - Los Gelices</option>
-            <option value="MA">MA - Maricultura</option>
-            <option value="MG">MG - Margolfo</option>
-            <option value="MH">MH - Marchena</option>
-            <option value="NA">NA - Naturisa</option>
-            <option value="NM">NM - Matriz NM</option>
-            <option value="PE">PE - Pesjoya</option>
-            <option value="RM">RM - Matriz RM</option>
-            <option value="RN">RN - Rio Nilo</option>
-            <option value="RO">RO - Roblemar</option>
-            <option value="SC">SC - Solcamaron</option>
-          </select>
-        </div>
-        <div class="fg">
-          <label>Prioridad</label>
-          <select id="f-prioridad" disabled style="background:#f1f5f9;cursor:not-allowed">
-            <option value="">-- Se asigna según módulo --</option>
-            <option value="Alta">Alta</option>
-            <option value="Media">Media</option>
-            <option value="Baja">Baja</option>
-          </select>
-        </div>
-        <div class="fg">
-          <label>Solicitado por</label>
-          <input type="text" id="f-solicitante" placeholder="Nombre / área">
-        </div>
-        <div class="fg fg-full" id="fg-desc">
-          <label>Descripción del cambio</label>
-          <select id="f-desc" onchange="updateDescExtras()">
-            <option value="">-- Selecciona el módulo primero --</option>
-          </select>
-        </div>
-        <div id="desc-extras" class="fg-full" style="display:none">
-          <div id="desc-extras-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px"></div>
-        </div>
-        <div class="fg fg-full" id="fg-causa">
-          <label>Causa / Motivo</label>
-          <select id="f-causa">
-            <option value="">-- Selecciona la descripción primero --</option>
-          </select>
-        </div>
-        <div class="fg" id="fg-fecha-res" style="display:none">
-          <label>Fecha de Resolución</label>
-          <input type="date" id="f-fecha-res">
-        </div>
+
+      <div class="reg-body">
+        <input type="hidden" id="f-fecha">
+
+        <section>
+          <h3 class="reg-group-title">Dónde ocurre</h3>
+          <div class="reg-grid">
+      <div class="fg c4">
+      <label>Área<span class="req">*</span></label>
+      <select id="f-area" onchange="updateModulos()">
+      <option value="">-- Seleccionar --</option>
+      <option>Bodega</option>
+      <option>Producción</option>
+      </select>
       </div>
-      <div class="form-actions">
+      <div class="fg c4">
+      <label>Módulo<span class="req">*</span></label>
+      <select id="f-modulo" onchange="updateDescripciones()">
+      <option value="">-- Selecciona el área primero --</option>
+      </select>
+      </div>
+      <div class="fg c4">
+      <label>Sucursal<span class="req">*</span></label>
+      <select id="f-sucursal">
+      <option value="">-- Seleccionar --</option>
+      <option value="A1">A1 - Acualit 1</option>
+      <option value="A2">A2 - Acualit 2</option>
+      <option value="AM">AM - Matriz AM</option>
+      <option value="AP">AP - Acopio Pesjoya</option>
+      <option value="AR">AR - Acopio Río Nilo</option>
+      <option value="BO">BO - Bonanza</option>
+      <option value="BR">BR - Biorey</option>
+      <option value="CA">CA - Camaron</option>
+      <option value="CO">CO - Coaque</option>
+      <option value="CR">CR - Camino Real</option>
+      <option value="ES">ES - Esteromar</option>
+      <option value="FI">FI - Fincacua</option>
+      <option value="GO">GO - Golfomar</option>
+      <option value="GR">GR - Granmar</option>
+      <option value="IN">IN - Inducam</option>
+      <option value="JO">JO - Josefina</option>
+      <option value="KA">KA - Kamaclusa</option>
+      <option value="LA">LA - Lanconor</option>
+      <option value="LG">LG - Los Gelices</option>
+      <option value="MA">MA - Maricultura</option>
+      <option value="MG">MG - Margolfo</option>
+      <option value="MH">MH - Marchena</option>
+      <option value="NA">NA - Naturisa</option>
+      <option value="NM">NM - Matriz NM</option>
+      <option value="PE">PE - Pesjoya</option>
+      <option value="RM">RM - Matriz RM</option>
+      <option value="RN">RN - Rio Nilo</option>
+      <option value="RO">RO - Roblemar</option>
+      <option value="SC">SC - Solcamaron</option>
+      </select>
+      </div>
+      <div class="fg c6">
+      <label>Solicitado por<span class="req">*</span></label>
+      <input type="text" id="f-solicitante" placeholder="Nombre de quien pide el cambio">
+      </div>
+          </div>
+        </section>
+
+        <section>
+          <h3 class="reg-group-title">Qué pasó</h3>
+          <div class="reg-grid">
+      <div class="fg c6" id="fg-desc">
+      <label>Descripción del cambio<span class="req">*</span></label>
+      <select id="f-desc" onchange="updateCausas()">
+      <option value="">-- Selecciona el módulo primero --</option>
+      </select>
+      </div>
+      <div class="fg c6" id="fg-causa">
+      <label>Causa / Motivo<span class="req">*</span></label>
+      <select id="f-causa">
+      <option value="">-- Selecciona la descripción primero --</option>
+      </select>
+      </div>
+      <div class="fg c12">
+      <label>Observaciones<span class="req">*</span></label>
+      <textarea id="f-observaciones" rows="3" placeholder="Qué pasó, con los datos que hagan falta para corregirlo"></textarea>
+      </div>
+      <div class="fg c6" id="fg-fecha-res" style="display:none">
+      <label>Fecha de Resolución</label>
+      <input type="date" id="f-fecha-res">
+      </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="reg-foot">
         <button class="btn btn-secondary" onclick="clearForm()">Limpiar</button>
         <button class="btn btn-primary" id="btn-guardar" onclick="saveRecord()">Guardar Registro</button>
       </div>
@@ -451,23 +536,14 @@ tbody tr:last-child td{border-bottom:none}
 
   <!-- ── TAB: Historial ── -->
   <div id="tab-historial" style="display:none">
-    <div class="table-wrap">
-      <!-- Barra superior: búsqueda + filtros de estado + fecha -->
-      <div class="table-toolbar" style="gap:12px">
-        <button class="btn btn-primary" onclick="openNuevoRegistroModal()" style="flex-shrink:0;padding:7px 16px;font-size:13px">+ Nuevo</button>
-        <div class="hist-search-wrap">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input type="text" id="search-input" placeholder="Buscar..." oninput="renderHistorial()">
-        </div>
-        <div class="filter-group">
-          <button class="filter-btn active" onclick="setFilter('Todos',this)">Todos</button>
-          <button class="filter-btn" onclick="setFilter('Abierto',this)">Abierto</button>
-          <button class="filter-btn" onclick="setFilter('En Progreso',this)">En Progreso</button>
-          <button class="filter-btn" onclick="setFilter('Resuelto',this)">Resuelto</button>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto">
-          <select id="filter-anio" onchange="renderHistorial()" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;background:var(--card);color:var(--text)"></select>
-          <select id="filter-mes" onchange="renderHistorial()" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;background:var(--card);color:var(--text)">
+    <!-- Barra de filtros -->
+    <div class="hist-bar">
+      <div class="hist-field periodo">
+        <label for="filter-anio">Período</label>
+        <div class="hist-periodo">
+          <select id="filter-anio" onchange="renderHistorial()"></select>
+          <select id="filter-mes" onchange="renderHistorial()">
+            <option value="">Todo el año</option>
             <option value="01">Enero</option><option value="02">Febrero</option>
             <option value="03">Marzo</option><option value="04">Abril</option>
             <option value="05">Mayo</option><option value="06">Junio</option>
@@ -477,11 +553,10 @@ tbody tr:last-child td{border-bottom:none}
           </select>
         </div>
       </div>
-      <!-- Segunda barra: filtros de sucursal / área / módulo -->
-      <div style="display:flex;gap:8px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap;background:var(--bg)">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.5"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-        <select id="filter-sucursal" onchange="renderHistorial()" style="padding:5px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;background:var(--card);color:var(--text)">
-          <option value="">Sucursal: Todas</option>
+      <div class="hist-field">
+        <label for="filter-sucursal">Sucursal</label>
+        <select id="filter-sucursal" onchange="renderHistorial()">
+          <option value="">— Todas las sucursales —</option>
           <option value="A1">A1 - Acualit 1</option><option value="A2">A2 - Acualit 2</option>
           <option value="AM">AM - Matriz AM</option><option value="AP">AP - Acopio Pesjoya</option>
           <option value="AR">AR - Acopio Río Nilo</option><option value="BO">BO - Bonanza</option>
@@ -498,22 +573,40 @@ tbody tr:last-child td{border-bottom:none}
           <option value="RN">RN - Rio Nilo</option><option value="RO">RO - Roblemar</option>
           <option value="SC">SC - Solcamaron</option>
         </select>
-        <select id="filter-area" onchange="renderHistorial()" style="padding:5px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;background:var(--card);color:var(--text)">
-          <option value="">Área: Todas</option>
+      </div>
+      <div class="hist-field">
+        <label for="filter-area">Área</label>
+        <select id="filter-area" onchange="renderHistorial()">
+          <option value="">— Todas las áreas —</option>
           <option>Bodega</option><option>Producción</option>
         </select>
-        <select id="filter-modulo" onchange="renderHistorial()" style="padding:5px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;background:var(--card);color:var(--text)">
-          <option value="">Módulo: Todos</option>
+      </div>
+      <div class="hist-field">
+        <label for="filter-modulo">Módulo</label>
+        <select id="filter-modulo" onchange="renderHistorial()">
+          <option value="">— Todos los módulos —</option>
         </select>
-        <span id="hist-count" style="margin-left:auto;font-size:12px;color:var(--muted)"></span>
       </div>
-      <div style="overflow-x:auto">
-        <table><thead><tr>
-          <th>#</th><th>Fecha</th><th>Sucursal</th><th>Área / Módulo</th>
-          <th>Descripción</th><th>Solicitante</th><th>Estado</th><th>Días</th><th>Acciones</th>
-        </tr></thead>
-        <tbody id="tbl-historial"></tbody></table>
+      <div class="hist-bar-actions">
+        <button class="btn btn-primary" onclick="openNuevoRegistroModal()" style="padding:9px 18px;font-size:13px">+ Nueva solicitud</button>
       </div>
+    </div>
+
+    <!-- Pestañas por estado -->
+    <div class="hist-tabs">
+      <button class="hist-tab todas active" onclick="setFilter('Todos',this)"><i class="dot"></i>Todas<span class="n" id="cnt-todos">0</span></button>
+      <button class="hist-tab abierto" onclick="setFilter('Abierto',this)"><i class="dot"></i>Pendientes<span class="n" id="cnt-abierto">0</span></button>
+      <button class="hist-tab progreso" onclick="setFilter('En Progreso',this)"><i class="dot"></i>En proceso<span class="n" id="cnt-progreso">0</span></button>
+      <button class="hist-tab resuelto" onclick="setFilter('Resuelto',this)"><i class="dot"></i>Resueltos<span class="n" id="cnt-resuelto">0</span></button>
+      <span id="hist-count" class="hist-count"></span>
+    </div>
+
+    <div class="hist-scroll">
+      <table class="hist-tbl"><thead><tr>
+        <th>Solicitud</th><th>Fecha</th><th>Sucursal</th><th>Área</th>
+        <th>Módulo</th><th>Solicitante</th><th>Días</th><th>Estado</th><th>Acciones</th>
+      </tr></thead>
+      <tbody id="tbl-historial"></tbody></table>
     </div>
   </div>
 
@@ -545,15 +638,14 @@ tbody tr:last-child td{border-bottom:none}
     </div>
   </div>
 
-    </main>
-  </div>
+  </main>
 </div>
 
 <!-- ── Modal Detalle ── -->
 <div class="overlay" id="modal-overlay" onclick="closeModal(event)">
   <div class="modal" onclick="event.stopPropagation()">
     <div class="modal-header">
-      <span class="modal-title">Detalle del Registro</span>
+      <span class="modal-title" id="modal-title">Detalle del registro</span>
     </div>
     <div id="modal-body"></div>
     <hr class="modal-divider">
@@ -565,34 +657,6 @@ tbody tr:last-child td{border-bottom:none}
   </div>
 </div>
 
-<!-- ── Modal Resolver ── -->
-<div class="overlay" id="resolve-overlay" onclick="closeResolveModal(event)">
-  <div class="modal" onclick="event.stopPropagation()" style="max-width:400px">
-    <div class="modal-header">
-      <span class="modal-title">Marcar como Resuelto</span>
-      <button class="modal-close" onclick="closeResolveModal()">×</button>
-    </div>
-    <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Selecciona los departamentos que intervinieron en la resolución:</p>
-    <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px">
-      <label style="display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;padding:10px 14px;border:1px solid var(--border);border-radius:8px;transition:background .15s" id="lbl-keyuser">
-        <input type="checkbox" id="chk-keyuser" style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer" onchange="highlightCheck('lbl-keyuser',this)">
-        <span>Key User</span>
-      </label>
-      <label style="display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;padding:10px 14px;border:1px solid var(--border);border-radius:8px;transition:background .15s" id="lbl-auditoria">
-        <input type="checkbox" id="chk-auditoria" style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer" onchange="highlightCheck('lbl-auditoria',this)">
-        <span>Auditoría</span>
-      </label>
-      <label style="display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;padding:10px 14px;border:1px solid var(--border);border-radius:8px;transition:background .15s" id="lbl-desarrollo">
-        <input type="checkbox" id="chk-desarrollo" style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer" onchange="highlightCheck('lbl-desarrollo',this)">
-        <span>Desarrollo</span>
-      </label>
-    </div>
-    <div class="form-actions">
-      <button class="btn btn-secondary" onclick="closeResolveModal()">Cancelar</button>
-      <button class="btn btn-success" onclick="confirmResolve()">Confirmar resolución</button>
-    </div>
-  </div>
-</div>
 
 <!-- Toast -->
 <div class="toast" id="toast"></div>
@@ -642,19 +706,65 @@ function daysOpen(r){
 function fmtDate(d){ if(!d) return '–'; const [y,m,dd]=d.split('-'); return `${dd}/${m}/${y}`; }
 const SUCURSALES={'A1':'Acualit 1','A2':'Acualit 2','AM':'Matriz AM','AP':'Acopio Pesjoya','AR':'Acopio Río Nilo','BO':'Bonanza','BR':'Biorey','CA':'Camaron','CO':'Coaque','CR':'Camino Real','ES':'Esteromar','FI':'Fincacua','GO':'Golfomar','GR':'Granmar','IN':'Inducam','JO':'Josefina','KA':'Kamaclusa','LA':'Lanconor','LG':'Los Gelices','MA':'Maricultura','MG':'Margolfo','MH':'Marchena','NA':'Naturisa','NM':'Matriz NM','PE':'Pesjoya','RM':'Matriz RM','RN':'Rio Nilo','RO':'Roblemar','SC':'Solcamaron'};
 function fmtSuc(s){ return s ? (SUCURSALES[s]||s) : '–'; }
-function badgeEstado(e){
-  const m={Abierto:'abierto','En Progreso':'progreso',Resuelto:'resuelto'};
-  return `<span class="badge badge-${m[e]||'abierto'}">${e}</span>`;
-}
-function descLabel(r){ return r.extras?._accion || r.descripcion || '–'; }
+// En la base los estados se siguen llamando como siempre; en pantalla se leen distinto
+const ESTADOS = [
+  { valor:'Abierto',     clase:'abierto',  label:'Pendiente'  },
+  { valor:'En Progreso', clase:'progreso', label:'En proceso' },
+  { valor:'Resuelto',    clase:'resuelto', label:'Resuelto'   },
+];
+const estadoDe    = e => ESTADOS.find(x=>x.valor===e) || ESTADOS[0];
+const estadoLabel = e => estadoDe(e).label;
 
-function badgePrio(p){
-  const m={Alta:'alta',Media:'media',Baja:'baja'};
-  return `<span class="badge badge-${m[p]||'media'}">${p}</span>`;
+function badgeEstado(e){
+  const s = estadoDe(e);
+  return `<span class="badge badge-${s.clase}">${s.label}</span>`;
 }
-function dotPrio(p){
-  return `<span class="dot dot-${(p||'media').toLowerCase()}"></span>`;
+
+// Selector de la fila del historial
+function selectEstado(r){
+  const s = estadoDe(r.estado);
+  return `<select class="est-sel ${s.clase}" onchange="cambiarEstado(${r.id}, this.value)" title="Cambiar el estado">
+    ${ESTADOS.map(e=>`<option value="${e.valor}"${e.valor===s.valor?' selected':''}>${e.label}</option>`).join('')}
+  </select>`;
 }
+
+// Las dos fechas se editan en el propio detalle
+function cambiarFecha(id, campo, valor){
+  const data = loadData();
+  const r = data.find(x=>x.id===id);
+  if(!r) return;
+  if(campo === 'fechaReporte' && !valor){
+    toast('La fecha de solicitud no puede quedar vacía','err');
+    openDetail(id);
+    return;
+  }
+  if(campo === 'fechaResolucion' && valor && valor < r.fechaReporte){
+    toast('La resolución no puede ser anterior a la solicitud','err');
+    openDetail(id);
+    return;
+  }
+  r[campo] = valor || null;
+  saveData(data);
+  toast(`#${id} · ${campo==='fechaReporte'?'fecha de solicitud':'fecha de resolución'} actualizada`,'ok');
+  renderHistorial();
+  renderDashboard();
+  openDetail(id);
+}
+
+function cambiarEstado(id, valor){
+  const data = loadData();
+  const r = data.find(x=>x.id===id);
+  if(!r || r.estado === valor) return;
+  r.estado = valor;
+  // Resuelto fecha hoy si no la tenia; al reabrirlo se borra
+  r.fechaResolucion = valor === 'Resuelto' ? (r.fechaResolucion || today()) : null;
+  saveData(data);
+  toast(`#${id} → ${estadoLabel(valor)}`, 'ok');
+  renderHistorial();
+  renderDashboard();
+}
+function descLabel(r){ return r.descripcion || '–'; }
+
 
 // ══════════════════════════════════════════════════════
 //  TOAST
@@ -687,17 +797,18 @@ const MODULOS_POR_AREA = {
   'Producción':['Consumos','Planificación','Cosecha','Siembras y Transferencias','Peso','Sobrevivencia','Poblaciones']
 };
 
-const PRIORIDAD_POR_MODULO = {
-  'Transferencias a finca':    'Alta',
-  'Asignación de viajes':      'Alta',
-  'Consumos':                  'Media',
-  'Planificación':             'Baja',
-  'Cosecha':                   'Alta',
-  'Siembras y Transferencias': 'Alta',
-  'Peso':                      'Media',
-  'Sobrevivencia':             'Media',
-  'Poblaciones':               'Media',
-};
+// Motivos de una descripción: los configurados en la pestaña Configuración
+// (acciones[].causas) más los hardcodeados de siempre.
+function causasFor(desc){
+  const out = [];
+  const cfg = EXTRAS_POR_DESCRIPCION[desc];
+  if(cfg && Array.isArray(cfg.acciones)){
+    cfg.acciones.forEach(a=>(a.causas||[]).forEach(c=>{ if(c && out.indexOf(c)<0) out.push(c); }));
+  }
+  (CAUSAS_POR_DESCRIPCION[desc]||[]).forEach(c=>{ if(c && out.indexOf(c)<0) out.push(c); });
+  return out;
+}
+
 
 const DESCRIPCIONES_POR_MODULO = {
   'Transferencias a finca':['ELIMINAR VIAJE'],
@@ -809,7 +920,6 @@ const EXTRAS_POR_DESCRIPCION = {
 // ── Capture defaults so the config editor can rebuild from them ──
 const _CFG_DEFAULTS = {
   modulos:      JSON.parse(JSON.stringify(MODULOS_POR_AREA)),
-  prioridades:  JSON.parse(JSON.stringify(PRIORIDAD_POR_MODULO)),
   descripciones:JSON.parse(JSON.stringify(DESCRIPCIONES_POR_MODULO)),
   extras:       JSON.parse(JSON.stringify(EXTRAS_POR_DESCRIPCION))
 };
@@ -837,7 +947,6 @@ function buildDefaultConfig(){
       const extras = _CFG_DEFAULTS.extras[descKey];
       modConfig[mod] = {
         area,
-        prioridad: _CFG_DEFAULTS.prioridades[mod] || 'Media',
         descLabel: descKey,
         acciones: extras && extras.tableLayout ? JSON.parse(JSON.stringify(extras.acciones)) : []
       };
@@ -849,11 +958,9 @@ function buildDefaultConfig(){
 function applyConfig(){
   // Paso 1: restaurar siempre los defaults hardcodeados (baseline garantizado)
   Object.keys(MODULOS_POR_AREA).forEach(k=>delete MODULOS_POR_AREA[k]);
-  Object.keys(PRIORIDAD_POR_MODULO).forEach(k=>delete PRIORIDAD_POR_MODULO[k]);
   Object.keys(DESCRIPCIONES_POR_MODULO).forEach(k=>delete DESCRIPCIONES_POR_MODULO[k]);
   Object.keys(EXTRAS_POR_DESCRIPCION).forEach(k=>delete EXTRAS_POR_DESCRIPCION[k]);
   Object.assign(MODULOS_POR_AREA,       JSON.parse(JSON.stringify(_CFG_DEFAULTS.modulos)));
-  Object.assign(PRIORIDAD_POR_MODULO,   JSON.parse(JSON.stringify(_CFG_DEFAULTS.prioridades)));
   Object.assign(DESCRIPCIONES_POR_MODULO, JSON.parse(JSON.stringify(_CFG_DEFAULTS.descripciones)));
   Object.assign(EXTRAS_POR_DESCRIPCION, JSON.parse(JSON.stringify(_CFG_DEFAULTS.extras)));
   // Paso 2: agregar módulos no configurados con tableLayout vacío
@@ -863,14 +970,12 @@ function applyConfig(){
       if(!DESCRIPCIONES_POR_MODULO[mod]){
         DESCRIPCIONES_POR_MODULO[mod] = [mod];
         EXTRAS_POR_DESCRIPCION[mod]   = { tableLayout: true, acciones: [] };
-        if(!PRIORIDAD_POR_MODULO[mod]) PRIORIDAD_POR_MODULO[mod] = 'Media';
       }
     }
   }
   // Paso 3: aplicar cambios del usuario encima
   for(const [mod, cfg] of Object.entries(CONFIG.modConfig||{})){
     if(cfg.acciones && cfg.acciones.length){
-      PRIORIDAD_POR_MODULO[mod] = cfg.prioridad || PRIORIDAD_POR_MODULO[mod] || 'Media';
       const dk = cfg.descLabel || mod;
       DESCRIPCIONES_POR_MODULO[mod]  = [dk];
       EXTRAS_POR_DESCRIPCION[dk]     = { tableLayout: true, acciones: cfg.acciones };
@@ -894,7 +999,6 @@ async function loadConfig(){
       if(!DESCRIPCIONES_POR_MODULO[mod]){
         DESCRIPCIONES_POR_MODULO[mod] = [mod];
         EXTRAS_POR_DESCRIPCION[mod]   = { tableLayout: true, acciones: [] };
-        if(!PRIORIDAD_POR_MODULO[mod]) PRIORIDAD_POR_MODULO[mod] = 'Media';
       }
     }
   }
@@ -920,14 +1024,7 @@ function updateModulos(){
   sel.innerHTML = opts.length
     ? '<option value="">-- Seleccionar --</option>' + opts.map(m=>`<option>${m}</option>`).join('')
     : '<option value="">-- Sin módulos definidos --</option>';
-  document.getElementById('f-prioridad').value = '';
   updateDescripciones();
-}
-
-function updatePrioridad(){
-  const modulo = document.getElementById('f-modulo').value;
-  const p = PRIORIDAD_POR_MODULO[modulo] || '';
-  document.getElementById('f-prioridad').value = p;
 }
 
 function updateDescripciones(){
@@ -935,15 +1032,13 @@ function updateDescripciones(){
   const sel    = document.getElementById('f-desc');
   const opts   = DESCRIPCIONES_POR_MODULO[modulo] || [];
   document.getElementById('f-causa').innerHTML = '<option value="">-- Selecciona la descripción primero --</option>';
-  document.getElementById('desc-extras').style.display = 'none';
-  document.getElementById('desc-extras-grid').innerHTML = '';
 
   if(opts.length === 1){
     // Una sola opción: auto-seleccionar y ocultar el dropdown
     sel.innerHTML = `<option value="${opts[0]}">${opts[0]}</option>`;
     sel.value = opts[0];
     document.getElementById('fg-desc').style.display = 'none';
-    updateDescExtras();
+    updateCausas();
   } else {
     sel.innerHTML = opts.length
       ? '<option value="">-- Seleccionar --</option>' + opts.map(d=>`<option>${d}</option>`).join('')
@@ -952,157 +1047,78 @@ function updateDescripciones(){
   }
 }
 
-let _rowCnt = 0;
-
-function updateDescExtras(){
+// La solicitud ya no pide campos extras (N° de viaje, documentos SAP, piscina,
+// lote…). De la descripción solo se deriva la lista de causas.
+function updateCausas(){
   const desc     = document.getElementById('f-desc').value;
+  const causas   = causasFor(desc);
   const selCausa = document.getElementById('f-causa');
-  const causas   = CAUSAS_POR_DESCRIPCION[desc] || [];
   selCausa.innerHTML = causas.length
-    ? '<option value="">-- Seleccionar causa --</option>' + causas.map(c=>`<option>${c}</option>`).join('')
+    ? '<option value="">-- Seleccionar causa --</option>' + causas.map(c=>`<option>${esc(c)}</option>`).join('')
     : '<option value="">-- Sin causas definidas --</option>';
-
-  const config = EXTRAS_POR_DESCRIPCION[desc];
-  const grid   = document.getElementById('desc-extras-grid');
-  const wrap   = document.getElementById('desc-extras');
-  _rowCnt = 0;
-
-  if(!config){ wrap.style.display='none'; grid.innerHTML=''; return; }
-
-  if(config.tableLayout){
-    document.getElementById('fg-causa').style.display = 'none';
-    _currentAcciones = config.acciones || [];
-    grid.style.gridTemplateColumns = '1fr';
-    grid.innerHTML = `
-      <div class="fg fg-full" style="margin-bottom:4px">
-        <label style="background:#fef08a;display:block;padding:6px 10px;border-radius:4px;letter-spacing:1px">ACCION</label>
-        <select id="sel-accion" onchange="onSelectAccion(this)" style="width:100%">
-          <option value="">-- Seleccionar acción --</option>
-          ${_currentAcciones.map((a,i)=>`<option value="${i}">${i+1}.- ${a.label}</option>`).join('')}
-        </select>
-      </div>
-      <div id="accion-fields" style="display:none;margin-bottom:8px"></div>
-      <div class="fg fg-full" id="fg-sel-motivo" style="display:none">
-        <label style="background:#fef08a;display:block;padding:6px 10px;border-radius:4px;letter-spacing:1px">MOTIVO</label>
-        <select id="sel-motivo" onchange="onSelectMotivo(this)" style="width:100%">
-          <option value="">-- Seleccionar motivo --</option>
-        </select>
-      </div>`;
-    wrap.style.display = 'block';
-    return;
-  }
-
-  if(config.repeatable){
-    grid.style.gridTemplateColumns = '1fr';
-    grid.innerHTML = `<div id="rep-rows"></div>
-      <div style="margin-top:6px">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="addRepRow()">
-          ${config.btnLabel||'+ Agregar fila'}
-        </button>
-      </div>`;
-    wrap.style.display = 'block';
-    addRepRow();
-  } else {
-    grid.style.gridTemplateColumns = '';
-    grid.innerHTML = config.fields.map(e=>`
-      <div class="fg">
-        <label>${e.label}</label>
-        <input type="${e.type||'text'}" id="ext-${e.id}" placeholder="${e.placeholder||''}">
-      </div>`).join('');
-    wrap.style.display = 'block';
-  }
-}
-
-let _currentAcciones = [];
-
-function onSelectAccion(sel){
-  const idx       = parseInt(sel.value);
-  const fieldsDiv = document.getElementById('accion-fields');
-  const fgMotivo  = document.getElementById('fg-sel-motivo');
-  const selMotivo = document.getElementById('sel-motivo');
-  if(isNaN(idx) || sel.value === ''){
-    fieldsDiv.style.display = 'none';
-    if(fgMotivo) fgMotivo.style.display = 'none';
-    return;
-  }
-  const accion = _currentAcciones[idx];
-  if(!accion) return;
-  if(accion.fields && accion.fields.length > 0){
-    const cols = Math.min(accion.fields.length, 4);
-    fieldsDiv.innerHTML = `<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:12px">
-      ${accion.fields.map(e=>`
-        <div class="fg">
-          <label>${e.label.toUpperCase()}</label>
-          <input type="${e.type||'text'}" id="ext-${e.id}" placeholder="${e.placeholder||''}">
-        </div>`).join('')}
-    </div>`;
-    fieldsDiv.style.display = 'block';
-  } else {
-    fieldsDiv.innerHTML = '';
-    fieldsDiv.style.display = 'none';
-  }
-  if(selMotivo && accion.causas && accion.causas.length){
-    selMotivo.innerHTML = '<option value="">-- Seleccionar motivo --</option>' +
-      accion.causas.map((c,i)=>`<option value="${c}">${i+1}.- ${c.toUpperCase()}</option>`).join('');
-    if(fgMotivo) fgMotivo.style.display = '';
-    if(accion.causas.length === 1){
-      selMotivo.value = accion.causas[0];
-      document.getElementById('f-causa').value = accion.causas[0];
-    } else {
-      document.getElementById('f-causa').value = '';
-    }
-  } else if(fgMotivo){
-    fgMotivo.style.display = 'none';
-    document.getElementById('f-causa').value = '';
-  }
-}
-
-function onSelectMotivo(sel){
-  document.getElementById('f-causa').value = sel.value;
-}
-
-function addRepRow(){
-  const desc   = document.getElementById('f-desc').value;
-  const config = EXTRAS_POR_DESCRIPCION[desc];
-  if(!config || !config.repeatable) return;
-  _rowCnt++;
-  const rid = _rowCnt;
-  const el  = document.createElement('div');
-  el.id = `rep-row-${rid}`;
-  el.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding:10px;background:#f8fafc;border:1px solid var(--border);border-radius:7px;margin-bottom:8px;align-items:end';
-  el.innerHTML = config.fields.map(f=>`
-    <div class="fg">
-      <label>${f.label}</label>
-      <input type="${f.type||'text'}" id="rep-${rid}-${f.id}" placeholder="${f.placeholder||''}">
-    </div>`).join('') +
-    `<div style="display:flex;align-items:flex-end"><button type="button" class="btn btn-danger btn-sm" onclick="removeRepRow(${rid})">Eliminar</button></div>`;
-  document.getElementById('rep-rows').appendChild(el);
-}
-
-function removeRepRow(rid){
-  const el = document.getElementById(`rep-row-${rid}`);
-  if(el) el.remove();
+  document.getElementById('fg-causa').style.display = '';
 }
 
 function initForm(){
   document.getElementById('f-fecha').value = today();
+  pintarFechaReporte();
 }
 
+// La fecha de reporte no se edita: se muestra en la cabecera del modal
+function pintarFechaReporte(){
+  const el = document.getElementById('f-fecha-txt');
+  if(el) el.textContent = fmtDate(document.getElementById('f-fecha').value);
+}
+
+// Apenas se corrige el campo, se le quita la marca de error
+document.addEventListener('DOMContentLoaded', ()=>{
+  const m = document.getElementById('modal-registro');
+  if(!m) return;
+  const quitar = e => e.target.closest?.('.fg')?.classList.remove('err');
+  m.addEventListener('input',  quitar);
+  m.addEventListener('change', quitar);
+});
+
 function clearForm(){
-  ['f-fecha','f-sucursal','f-area','f-modulo','f-prioridad','f-solicitante','f-causa','f-fecha-res'].forEach(id=>{
+  ['f-fecha','f-sucursal','f-area','f-modulo','f-solicitante','f-causa','f-fecha-res'].forEach(id=>{
     const el=document.getElementById(id); if(el) el.value='';
   });
   document.getElementById('f-fecha').value=today();
-  document.getElementById('f-prioridad').value='';
+  pintarFechaReporte();
   document.getElementById('fg-fecha-res').style.display='none';
   _editMode = null;
   const btnG = document.getElementById('btn-guardar');
   if(btnG){ btnG.textContent='Guardar Registro'; btnG.style.background=''; }
   updateModulos();
-  document.getElementById('desc-extras').style.display='none';
-  document.getElementById('desc-extras-grid').innerHTML='';
+  limpiarErrores();
+  const obs = document.getElementById('f-observaciones');
+  if(obs) obs.value='';
   document.getElementById('fg-desc').style.display='';
   document.getElementById('fg-causa').style.display='';
+}
+
+// Todos los campos de la solicitud son obligatorios, en el orden en que se leen
+const OBLIGATORIOS = [
+  ['f-area',          'Selecciona el área'],
+  ['f-modulo',        'Selecciona el módulo'],
+  ['f-sucursal',      'Selecciona la sucursal'],
+  ['f-solicitante',   'Escribe quién solicita el cambio'],
+  ['f-desc',          'Selecciona la descripción del cambio'],
+  ['f-causa',         'Selecciona la causa o motivo'],
+  ['f-observaciones', 'Escribe las observaciones'],
+];
+
+function limpiarErrores(){
+  document.querySelectorAll('#modal-registro .fg.err').forEach(f=>f.classList.remove('err'));
+}
+
+// Señala el campo que falta y le da el foco; si está oculto, basta con la marca
+function marcarError(id){
+  const el = document.getElementById(id);
+  if(!el) return;
+  const fg = el.closest('.fg');
+  if(fg) fg.classList.add('err');
+  if(el.offsetParent !== null) el.focus();
 }
 
 function saveRecord(){
@@ -1110,46 +1126,32 @@ function saveRecord(){
   const desc   = document.getElementById('f-desc').value;
   const fecha  = document.getElementById('f-fecha').value;
   const estado = 'Abierto';
-  if(!area){ toast('Selecciona el área','err'); return; }
-  if(!desc){ toast('Selecciona la descripción del cambio','err'); return; }
-  if(!fecha){ toast('Ingresa la fecha de reporte','err'); return; }
-
-  const extrasObj = {};
-  const extConfig = EXTRAS_POR_DESCRIPCION[desc];
-  if(extConfig){
-    if(extConfig.tableLayout){
-      const selAccion = document.getElementById('sel-accion');
-      const idx = parseInt(selAccion?.value);
-      if(!isNaN(idx) && _currentAcciones[idx]){
-        const accion = _currentAcciones[idx];
-        extrasObj._accion = accion.label;
-        accion.fields.forEach(f=>{ const el=document.getElementById(`ext-${f.id}`); if(el) extrasObj[f.label]=el.value.trim(); });
-      }
-    } else if(extConfig.repeatable){
-      const rows = document.querySelectorAll('[id^="rep-row-"]');
-      extrasObj._rows = Array.from(rows).map(row=>{
-        const rid = row.id.replace('rep-row-','');
-        const item = {};
-        extConfig.fields.forEach(f=>{ const el=document.getElementById(`rep-${rid}-${f.id}`); if(el) item[f.label]=el.value.trim(); });
-        return item;
-      });
-    } else {
-      extConfig.fields.forEach(e=>{ const el=document.getElementById(`ext-${e.id}`); if(el) extrasObj[e.label]=el.value.trim(); });
-    }
+  limpiarErrores();
+  if(!fecha){ toast('Falta la fecha de reporte','err'); return; }
+  for(const [id, aviso] of OBLIGATORIOS){
+    const el = document.getElementById(id);
+    if((el?.value||'').trim()) continue;
+    // Si el módulo no tiene motivos configurados, el usuario no puede hacer nada desde aquí
+    const sinMotivos = id==='f-causa' && !causasFor(document.getElementById('f-desc').value).length;
+    toast(sinMotivos
+      ? 'Este módulo no tiene motivos configurados. Agrégalos en la pestaña Configuración.'
+      : aviso, 'err');
+    marcarError(id);
+    return;
   }
 
-  const data = loadData();
+  const data   = loadData();
+  const modulo = document.getElementById('f-modulo').value;
   const rec = {
     id: nextId(data),
     fechaReporte: fecha,
     sucursal: document.getElementById('f-sucursal').value,
     area,
-    modulo: document.getElementById('f-modulo').value,
+    modulo,
     descripcion: desc,
-    extras: extrasObj,
     causa: document.getElementById('f-causa').value.trim(),
-    prioridad: document.getElementById('f-prioridad').value,
     solicitante: document.getElementById('f-solicitante').value.trim(),
+    observaciones: (document.getElementById('f-observaciones')?.value||'').trim(),
     estado,
     fechaResolucion: estado==='Resuelto'? document.getElementById('f-fecha-res').value : null,
     creadoEn: new Date().toISOString()
@@ -1158,7 +1160,7 @@ function saveRecord(){
     const idx = data.findIndex(x=>x.id===_editMode);
     if(idx >= 0){
       const old = data[idx];
-      data[idx] = { ...old, ...rec, id:old.id, creadoEn:old.creadoEn, fechaReporte:old.fechaReporte, estado:old.estado, fechaResolucion:old.fechaResolucion, extras:extConfig?rec.extras:old.extras, departamentos:old.departamentos, deptDone:old.deptDone, deptDoneDates:old.deptDoneDates };
+      data[idx] = { ...old, ...rec, id:old.id, creadoEn:old.creadoEn, fechaReporte:old.fechaReporte, estado:old.estado, fechaResolucion:old.fechaResolucion };
     }
     saveData(data);
     toast(`Registro #${_editMode} actualizado`, 'ok');
@@ -1183,14 +1185,13 @@ function saveRecord(){
 let currentFilter = 'Todos';
 function setFilter(f, btn){
   currentFilter = f;
-  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
+  document.querySelectorAll('.hist-tab').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
   renderHistorial();
 }
 
 function renderHistorial(){
   const data = loadData();
-  const q           = (document.getElementById('search-input')?.value||'').toLowerCase();
   const filterSuc   = (document.getElementById('filter-sucursal')?.value||'');
   const filterArea  = (document.getElementById('filter-area')?.value||'');
   const filterMod   = (document.getElementById('filter-modulo')?.value||'');
@@ -1201,7 +1202,7 @@ function renderHistorial(){
       data.filter(r=> !filterArea || r.area===filterArea).map(r=>r.modulo).filter(Boolean)
     )].sort();
     const prevVal = selMod.value;
-    selMod.innerHTML = '<option value="">Módulo: Todos</option>' +
+    selMod.innerHTML = '<option value="">— Todos los módulos —</option>' +
       modulosUnicos.map(m=>`<option ${m===prevVal?'selected':''}>${m}</option>`).join('');
   }
 
@@ -1223,56 +1224,53 @@ function renderHistorial(){
   const filterAnio = selAnio?.value || '';
   const filterMes  = selMesH?.value || '';
 
-  const filtered = data.filter(r=>{
-    const okF    = currentFilter==='Todos' || r.estado===currentFilter;
+  const base = data.filter(r=>{
     const okSuc  = !filterSuc  || r.sucursal===filterSuc;
     const okArea = !filterArea || r.area===filterArea;
     const okMod  = !filterMod  || r.modulo===filterMod;
     const okAnio = !filterAnio || r.fechaReporte?.startsWith(filterAnio);
     const okMes  = !filterMes  || r.fechaReporte?.slice(5,7)===filterMes;
-    const okQ    = !q || r.descripcion?.toLowerCase().includes(q)
-                      || (r.sucursal||'').toLowerCase().includes(q)
-                      || (r.area||'').toLowerCase().includes(q)
-                      || (r.modulo||'').toLowerCase().includes(q)
-                      || (r.solicitante||'').toLowerCase().includes(q);
-    return okF && okSuc && okArea && okMod && okAnio && okMes && okQ;
+    return okSuc && okArea && okMod && okAnio && okMes;
   }).sort((a,b)=>new Date(b.fechaReporte)-new Date(a.fechaReporte));
+
+  // Contadores de las pestañas: el estado no se filtra todavía
+  const cuenta = { 'Todos': base.length, 'Abierto':0, 'En Progreso':0, 'Resuelto':0 };
+  base.forEach(r=>{ if(cuenta[r.estado]!==undefined) cuenta[r.estado]++; });
+  const pintaCuenta = (id,n)=>{ const el=document.getElementById(id); if(el) el.textContent=n; };
+  pintaCuenta('cnt-todos',    cuenta['Todos']);
+  pintaCuenta('cnt-abierto',  cuenta['Abierto']);
+  pintaCuenta('cnt-progreso', cuenta['En Progreso']);
+  pintaCuenta('cnt-resuelto', cuenta['Resuelto']);
+
+  const filtered = base.filter(r=> currentFilter==='Todos' || r.estado===currentFilter);
+
+  const histCount = document.getElementById('hist-count');
+  if(histCount) histCount.textContent = filtered.length
+    ? `${filtered.length} solicitud${filtered.length!==1?'es':''}` : '';
 
   const tbody = document.getElementById('tbl-historial');
   if(!filtered.length){
-    tbody.innerHTML='<tr class="empty-row"><td colspan="11">Sin registros para mostrar</td></tr>'; return;
+    tbody.innerHTML='<tr class="empty-row"><td colspan="9">Sin solicitudes para mostrar</td></tr>'; return;
   }
-  const histCount = document.getElementById('hist-count');
-  if(histCount) histCount.textContent = `${filtered.length} registro${filtered.length!==1?'s':''}`;
 
   tbody.innerHTML = filtered.map((r,i)=>{
     const dias = daysOpen(r);
     const diasColor = r.estado==='Resuelto'?'var(--muted)': dias>7?'#be123c': dias>3?'#b45309':'#15803d';
-    return `<tr>
-      <td style="color:var(--muted);font-size:11px;font-weight:600">${filtered.length-i}</td>
-      <td style="white-space:nowrap;font-size:12px">${fmtDate(r.fechaReporte)}</td>
-      <td style="white-space:nowrap">
-        <div style="font-weight:600;font-size:13px">${fmtSuc(r.sucursal)||'–'}</div>
+    return `<tr class="e-${estadoDe(r.estado).clase}">
+      <td style="white-space:nowrap"><div class="hist-id">#${r.id}</div></td>
+      <td style="white-space:nowrap;font-size:12.5px;color:var(--muted)">${fmtDate(r.fechaReporte)}</td>
+      <td style="white-space:nowrap;font-weight:600">${fmtSuc(r.sucursal)||'–'}</td>
+      <td style="font-weight:600">${r.area||'–'}</td>
+      <td style="max-width:230px">
+        <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${r.modulo||''}">${r.modulo||'–'}</div>
       </td>
+      <td style="font-size:12.5px">${r.solicitante||'–'}</td>
+      <td style="font-weight:700;font-size:12.5px;color:${diasColor};white-space:nowrap">${dias}d</td>
+      <td>${selectEstado(r)}</td>
       <td>
-        <div style="font-weight:600;font-size:13px">${r.area||'–'}</div>
-        <div style="font-size:11px;color:var(--muted);margin-top:1px">${r.modulo||''}</div>
-      </td>
-      <td style="max-width:200px">
-        <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px" title="${descLabel(r)}">${descLabel(r)}</div>
-      </td>
-      <td style="font-size:12px">${r.solicitante||'–'}</td>
-      <td>${badgeEstado(r.estado)}</td>
-      <td style="font-weight:700;font-size:12px;color:${diasColor};white-space:nowrap">${dias}d</td>
-      <td>
-        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
-          <button onclick="openDetail(${r.id})" style="padding:4px 12px;border:1px solid var(--border);border-radius:6px;background:var(--card);font-size:12px;font-weight:600;cursor:pointer;color:var(--text)">Ver</button>
-          ${r.estado!=='Resuelto'?`<button onclick="quickResolve(${r.id})" style="padding:4px 10px;border:1px solid #bbf7d0;border-radius:6px;background:#f0fdf4;font-size:12px;font-weight:600;cursor:pointer;color:#15803d">Resolver</button>`:''}
-          <button onclick="deleteRecord(${r.id})" style="padding:4px 8px;border:1px solid #fecdd3;border-radius:6px;background:#fff1f2;font-size:12px;cursor:pointer;color:#be123c">✕</button>
-          ${r.departamentos&&r.departamentos.length? r.departamentos.map(d=>{
-            const done=(r.deptDone||[]).includes(d);
-            return `<span class="dept-chip ${done?'done':'pending'}" ${done?'':'onclick="toggleDept('+r.id+',\''+d+'\')"'} style="${done?'cursor:default':''}" title="${done?'Completado':'Pendiente'}">${done?'✓':'○'} ${d}</span>`;
-          }).join('') : ''}
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="hist-ver" onclick="openDetail(${r.id})">Ver</button>
+          ${r.estado==='Abierto'?`<button class="hist-del" onclick="deleteRecord(${r.id})" title="Eliminar la solicitud">✕</button>`:''}
         </div>
       </td>
     </tr>`;
@@ -1280,12 +1278,12 @@ function renderHistorial(){
 }
 
 let _editMode   = null;
-let _resolveId  = null;
 
 function openEdit(id){
   const r = loadData().find(x=>x.id===id);
   if(!r) return;
   _editMode = id;
+  document.getElementById('f-fecha').value = r.fechaReporte || today();
   openNuevoRegistroModal();
 
   // Cascada: área → módulo → descripción → causa
@@ -1294,41 +1292,21 @@ function openEdit(id){
   document.getElementById('f-modulo').value = r.modulo||'';
   updateDescripciones();
   document.getElementById('f-sucursal').value  = r.sucursal||'';
-  document.getElementById('f-prioridad').value = r.prioridad||'Media';
   document.getElementById('f-solicitante').value = r.solicitante||'';
+  const obsEl = document.getElementById('f-observaciones');
+  if(obsEl) obsEl.value = r.observaciones||'';
 
-  // Restaurar selección de ACCION y campos extras para tableLayout
-  // Soporte para formato nuevo (descripcion='Consumos') y antiguo (descripcion='Eliminar dosis')
-  const currentDesc = document.getElementById('f-desc').value;
-  const extConfig = EXTRAS_POR_DESCRIPCION[r.descripcion] || EXTRAS_POR_DESCRIPCION[currentDesc];
-  const accionLabel = r.extras?._accion || r.descripcion;
-  if(extConfig?.tableLayout){
-    const selAccion = document.getElementById('sel-accion');
-    if(selAccion){
-      const idx = _currentAcciones.findIndex(a => a.label === accionLabel);
-      if(idx >= 0){
-        selAccion.value = String(idx);
-        onSelectAccion(selAccion);
-        const accion = _currentAcciones[idx];
-        accion.fields.forEach(f=>{
-          const el = document.getElementById(`ext-${f.id}`);
-          if(el && r.extras?.[f.label] !== undefined) el.value = r.extras[f.label];
-        });
-        const selMotivo = document.getElementById('sel-motivo');
-        if(selMotivo && r.causa){
-          selMotivo.value = r.causa;
-          document.getElementById('f-causa').value = r.causa;
-        }
+  // La causa del registro puede venir de una configuración vieja: si ya no está
+  // en la lista, se agrega para no perderla al actualizar.
+  if(r.causa){
+    const selC = document.getElementById('f-causa');
+    if(selC){
+      if(!Array.from(selC.options).some(o=>o.value===r.causa)){
+        selC.insertAdjacentHTML('beforeend', `<option>${esc(r.causa)}</option>`);
       }
+      selC.value = r.causa;
     }
-  } else if(extConfig && !extConfig.tableLayout && !extConfig.repeatable && r.extras){
-    extConfig.fields?.forEach(f=>{
-      const el = document.getElementById(`ext-${f.id}`);
-      if(el && r.extras[f.label] !== undefined) el.value = r.extras[f.label];
-    });
   }
-
-  if(r.causa) document.getElementById('f-causa').value = r.causa;
   const fgRes = document.getElementById('fg-fecha-res');
   if(fgRes){ fgRes.style.display='none'; }
 
@@ -1336,81 +1314,20 @@ function openEdit(id){
   document.getElementById('btn-guardar').style.background = 'var(--warning)';
 }
 
-function quickResolve(id){
-  _resolveId = id;
-  ['keyuser','auditoria','desarrollo'].forEach(k=>{
-    const chk = document.getElementById(`chk-${k}`);
-    const lbl = document.getElementById(`lbl-${k}`);
-    chk.checked = false;
-    lbl.style.background = '';
-    lbl.style.borderColor = 'var(--border)';
-  });
-  document.getElementById('resolve-overlay').classList.add('open');
-}
 
-function highlightCheck(lblId, chk){
-  const lbl = document.getElementById(lblId);
-  lbl.style.background = chk.checked ? '#f0fdf4' : '';
-  lbl.style.borderColor = chk.checked ? 'var(--success)' : 'var(--border)';
-}
 
-function confirmResolve(){
-  if(!_resolveId) return;
-  const departamentos = [];
-  if(document.getElementById('chk-keyuser').checked)    departamentos.push('Key User');
-  if(document.getElementById('chk-auditoria').checked)  departamentos.push('Auditoría');
-  if(document.getElementById('chk-desarrollo').checked) departamentos.push('Desarrollo');
 
-  const data = loadData();
-  const r = data.find(x=>x.id===_resolveId);
-  if(!r) return;
-  r.departamentos = departamentos;
-  r.deptDone = [];
-  if(departamentos.length === 0){
-    // Sin departamentos → resolver directo
-    r.estado = 'Resuelto';
-    r.fechaResolucion = today();
-    toast(`#${_resolveId} marcado como Resuelto`, 'ok');
-  } else {
-    // Con departamentos → queda En Progreso hasta que todos completen
-    r.estado = 'En Progreso';
-    r.fechaResolucion = null;
-    toast(`#${_resolveId} en progreso — ${departamentos.length} dept. pendiente(s)`, 'ok');
-  }
-  saveData(data);
-  closeResolveModal();
-  renderHistorial();
-  renderDashboard();
-}
 
-function toggleDept(id, dept){
-  const data = loadData();
-  const r = data.find(x=>x.id===id);
-  if(!r) return;
-  if(!r.deptDone) r.deptDone = [];
-  if(!r.deptDoneDates) r.deptDoneDates = {};
-  const idx = r.deptDone.indexOf(dept);
-  if(idx >= 0) return; // ya completado, no se puede desmarcar
-  r.deptDone.push(dept);
-  r.deptDoneDates[dept] = new Date().toISOString();
-  if(r.departamentos && r.deptDone.length === r.departamentos.length){
-    r.estado = 'Resuelto';
-    r.fechaResolucion = today();
-    toast(`#${id} resuelto — todos los departamentos completaron`, 'ok');
-  }
-  saveData(data);
-  renderHistorial();
-  renderDashboard();
-}
-
-function closeResolveModal(e){
-  if(e && e.target !== document.getElementById('resolve-overlay')) return;
-  document.getElementById('resolve-overlay').classList.remove('open');
-  _resolveId = null;
-}
 
 function deleteRecord(id){
-  if(!confirm(`¿Eliminar el registro #${id}?`)) return;
+  const r = loadData().find(x=>x.id===id);
+  if(!r) return;
+  // Una solicitud que ya empezó a trabajarse no se anula: queda su historia
+  if(r.estado !== 'Abierto'){
+    toast(`#${id} está ${estadoLabel(r.estado).toLowerCase()} y ya no se puede eliminar`,'err');
+    return;
+  }
+  if(!confirm(`¿Eliminar la solicitud #${id}?`)) return;
   const data = loadData().filter(r=>r.id!==id);
   saveData(data);
   toast(`Registro #${id} eliminado`);
@@ -1437,37 +1354,35 @@ function openDetail(id){
   const dias = daysOpen(r);
   document.getElementById('modal-body').innerHTML = `
     <div class="detail-row"><span class="detail-label">ID</span><span class="detail-value">#${r.id}</span></div>
-    <div class="detail-row"><span class="detail-label">Fecha reporte</span><span class="detail-value">${fmtDate(r.fechaReporte)}</span></div>
+    <div class="detail-row">
+      <span class="detail-label">Fecha de solicitud</span>
+      <span class="detail-value"><input type="date" class="detail-fecha" value="${r.fechaReporte||''}"
+        onchange="cambiarFecha(${r.id},'fechaReporte',this.value)"></span>
+    </div>
     <div class="detail-row"><span class="detail-label">Sucursal</span><span class="detail-value"><strong>${fmtSuc(r.sucursal)}</strong></span></div>
     <div class="detail-row"><span class="detail-label">Área</span><span class="detail-value"><strong>${r.area||r.modulo||'–'}</strong></span></div>
     ${(r.modulo&&r.area)?`<div class="detail-row"><span class="detail-label">Módulo</span><span class="detail-value">${r.modulo}</span></div>`:''}
-    <div class="detail-row"><span class="detail-label">Prioridad</span><span class="detail-value">${badgePrio(r.prioridad)}</span></div>
-    <div class="detail-row"><span class="detail-label">Solicitante</span><span class="detail-value">${r.solicitante||'–'}</span></div>
+    <div class="detail-row"><span class="detail-label">Solicitado por</span><span class="detail-value">${r.solicitante||'–'}</span></div>
     <div class="detail-row"><span class="detail-label">Descripción</span><span class="detail-value">${descLabel(r)}</span></div>
-    ${r.extras&&Object.keys(r.extras).length? (
-      r.extras._rows
-        ? `<div class="detail-row" style="flex-direction:column;gap:6px">
-            <span class="detail-label">Piscinas</span>
-            <div style="overflow-x:auto">
-              <table style="width:100%;border-collapse:collapse;font-size:12px">
-                <thead><tr>${Object.keys(r.extras._rows[0]||{}).map(k=>`<th style="text-align:left;padding:5px 8px;background:#f8fafc;border-bottom:2px solid var(--border)">${k}</th>`).join('')}</tr></thead>
-                <tbody>${r.extras._rows.map(row=>`<tr>${Object.values(row).map(v=>`<td style="padding:5px 8px;border-bottom:1px solid #f1f5f9">${v||'–'}</td>`).join('')}</tr>`).join('')}</tbody>
-              </table>
-            </div>
-          </div>`
-        : Object.entries(r.extras).filter(([k])=>k!=='_accion').map(([k,v])=>`<div class="detail-row"><span class="detail-label">${k}</span><span class="detail-value">${v||'–'}</span></div>`).join('')
-    ):''}
     <div class="detail-row"><span class="detail-label">Causa / Motivo</span><span class="detail-value">${r.causa||'–'}</span></div>
+    ${r.observaciones?`<div class="detail-row" style="flex-direction:column;align-items:flex-start;gap:4px">
+      <span class="detail-label">Observaciones</span>
+      <span class="detail-value" style="white-space:pre-wrap;text-align:left">${esc(r.observaciones)}</span>
+    </div>`:''}
     <hr class="modal-divider">
     <div class="detail-row">
       <span class="detail-label">Estado</span>
       <span class="detail-value">${badgeEstado(r.estado)}</span>
     </div>
-    ${r.estado==='Resuelto'?`<div class="detail-row"><span class="detail-label">Fecha resolución</span><span class="detail-value" style="font-size:13px;font-weight:600">${r.fechaResolucion?fmtDate(r.fechaResolucion):'–'}</span></div>`:''}
-
-    ${r.departamentos&&r.departamentos.length?`<div class="detail-row"><span class="detail-label">Departamentos</span><span class="detail-value" style="display:flex;flex-wrap:wrap;gap:5px">${r.departamentos.map(d=>{const done=(r.deptDone||[]).includes(d);return `<span class="dept-chip ${done?'done':'pending'}">${done?'✓':'○'} ${d}</span>`;}).join('')}</span></div>`:''}
+    <div class="detail-row">
+      <span class="detail-label">Fecha de resolución</span>
+      <span class="detail-value"><input type="date" class="detail-fecha" value="${r.fechaResolucion||''}"
+        onchange="cambiarFecha(${r.id},'fechaResolucion',this.value)"></span>
+    </div>
     <div class="detail-row"><span class="detail-label">Días ${r.estado==='Resuelto'?'resolución':'abierto'}</span><span class="detail-value" style="font-weight:700;color:${r.estado==='Resuelto'?'var(--success)':dias>7?'var(--danger)':'var(--text)'}">${dias} días</span></div>
   `;
+  const ttl = document.getElementById('modal-title');
+  if(ttl) ttl.textContent = `Registro #${r.id}`;
   // Footer — modo vista
   const editBtn = document.getElementById('modal-edit-btn');
   if(editBtn) editBtn.style.display = '';
@@ -1507,7 +1422,6 @@ function closeModal(e){
 // ══════════════════════════════════════════════════════
 //  MODAL EDIT INLINE
 // ══════════════════════════════════════════════════════
-let _meAcciones = [];
 
 function buildSucursalOptions(selected){
   const src = document.getElementById('f-sucursal');
@@ -1520,64 +1434,47 @@ function buildSucursalOptions(selected){
 function switchModalToEdit(id){
   const r = loadData().find(x=>x.id===id);
   if(!r) return;
-  const depts = r.departamentos||[];
-  const deptDates = r.deptDoneDates||{};
-  const deptSection = depts.length ? `
-    <div style="grid-column:1/-1;margin-top:4px">
-      <label style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Fechas de soporte por departamento</label>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:6px">
-        ${depts.map(d=>`
-          <div class="fg">
-            <label>${d}</label>
-            <input type="date" id="me-dept-${d.replace(/\s/g,'-')}" value="${deptDates[d]?deptDates[d].slice(0,10):''}" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:100%">
-          </div>`).join('')}
-      </div>
-    </div>` : '';
   document.getElementById('modal-body').innerHTML = `
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
-      <div class="fg"><label>Fecha de reporte</label>
-        <input type="date" id="me-fecha-reporte" value="${r.fechaReporte||''}" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:100%">
+    <div class="reg-grid" style="margin-bottom:14px">
+      <div class="fg c6"><label>Fecha de solicitud</label>
+        <input type="date" id="me-fecha-reporte" value="${r.fechaReporte||''}">
       </div>
-      <div class="fg"><label>Fecha resolución</label>
-        <input type="date" id="me-fecha-resolucion" value="${r.fechaResolucion||''}" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:100%">
-      </div>
-      <div class="fg"><label>Sucursal</label>
+      <div class="fg c6"><label>Sucursal</label>
         <select id="me-sucursal"><option value="">-- Seleccionar --</option>${buildSucursalOptions(r.sucursal)}</select>
       </div>
-      <div class="fg"><label>Solicitante</label>
-        <input type="text" id="me-solicitante" value="${r.solicitante||''}" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:100%">
-      </div>
-      <div class="fg"><label>Área</label>
+      <div class="fg c6"><label>Área</label>
         <select id="me-area" onchange="meUpdateModulos()">
           <option value="">-- Seleccionar --</option>
           ${Object.keys(MODULOS_POR_AREA).map(a=>`<option${r.area===a?' selected':''}>${a}</option>`).join('')}
         </select>
       </div>
-      <div class="fg"><label>Módulo</label>
-        <select id="me-modulo" onchange="meUpdateAcciones()"><option value="">-- Seleccionar --</option></select>
+      <div class="fg c6"><label>Módulo</label>
+        <select id="me-modulo" onchange="meUpdateCausas()"><option value="">-- Seleccionar --</option></select>
       </div>
-      <div class="fg"><label>Estado</label>
+      <div class="fg c6"><label>Solicitado por</label>
+        <input type="text" id="me-solicitante" value="${esc(r.solicitante||'')}" placeholder="Nombre de quien pide el cambio">
+      </div>
+      <div class="fg c6"><label>Causa / Motivo</label>
+        <select id="me-causa"><option value="">-- Seleccionar --</option></select>
+      </div>
+      <div class="fg c12"><label>Observaciones</label>
+        <textarea id="me-observaciones" rows="3" placeholder="Detalle adicional de la solicitud">${esc(r.observaciones||'')}</textarea>
+      </div>
+      <div class="fg c6"><label>Estado</label>
         <select id="me-estado">
-          <option${r.estado==='Abierto'?' selected':''}>Abierto</option>
-          <option${r.estado==='En Progreso'?' selected':''}>En Progreso</option>
-          <option${r.estado==='Resuelto'?' selected':''}>Resuelto</option>
+          ${ESTADOS.map(e=>`<option value="${e.valor}"${r.estado===e.valor?' selected':''}>${e.label}</option>`).join('')}
         </select>
       </div>
-      ${deptSection}
-    </div>
-    <div id="me-accion-section" style="display:none">
-      <div class="fg fg-full" style="margin-bottom:8px"><label>Acción</label>
-        <select id="me-accion" onchange="meOnSelectAccion()"><option value="">-- Seleccionar acción --</option></select>
-      </div>
-      <div id="me-fields" style="display:none;margin-bottom:8px"></div>
-      <div class="fg fg-full" id="me-motivo-section" style="display:none"><label>Motivo</label>
-        <select id="me-motivo"><option value="">-- Seleccionar motivo --</option></select>
+      <div class="fg c6"><label>Fecha de resolución</label>
+        <input type="date" id="me-fecha-resolucion" value="${r.fechaResolucion||''}">
       </div>
     </div>`;
   document.getElementById('me-area').value = r.area||'';
   meUpdateModulos();
   document.getElementById('me-modulo').value = r.modulo||'';
-  meUpdateAcciones(r);
+  meUpdateCausas(r);
+  const ttlEd = document.getElementById('modal-title');
+  if(ttlEd) ttlEd.textContent = `Editar registro #${id}`;
   // Footer — modo edición
   document.getElementById('modal-edit-btn').style.display = 'none';
   const saveBtn = document.getElementById('modal-save-btn');
@@ -1594,67 +1491,22 @@ function meUpdateModulos(){
   sel.innerHTML = opts.length
     ? '<option value="">-- Seleccionar --</option>'+opts.map(m=>`<option>${m}</option>`).join('')
     : '<option value="">-- Sin módulos --</option>';
-  meUpdateAcciones();
+  meUpdateCausas();
 }
 
-function meUpdateAcciones(r){
+// Llena el motivo del modal de edición con las causas del módulo elegido.
+// Si el registro tenía una causa que ya no está configurada, se conserva.
+function meUpdateCausas(r){
   const modulo = document.getElementById('me-modulo')?.value;
-  const sec = document.getElementById('me-accion-section');
-  if(!sec) return;
-  if(!modulo){ sec.style.display='none'; return; }
-  const descs = DESCRIPCIONES_POR_MODULO[modulo]||[];
-  if(!descs.length){ sec.style.display='none'; return; }
-  const config = EXTRAS_POR_DESCRIPCION[descs[0]];
-  if(!config?.tableLayout){ sec.style.display='none'; return; }
-  _meAcciones = config.acciones||[];
-  const accionSel = document.getElementById('me-accion');
-  accionSel.innerHTML = '<option value="">-- Seleccionar acción --</option>'+
-    _meAcciones.map((a,i)=>`<option value="${i}">${a.label}</option>`).join('');
-  sec.style.display = 'block';
-  if(r){
-    const lbl = r.extras?._accion||r.descripcion;
-    const idx = _meAcciones.findIndex(a=>a.label===lbl);
-    if(idx>=0){ accionSel.value=String(idx); meOnSelectAccion(r); }
-  }
-}
-
-function meOnSelectAccion(r){
-  const accionSel = document.getElementById('me-accion');
-  if(!accionSel) return;
-  const idx = parseInt(accionSel.value);
-  const fieldsDiv = document.getElementById('me-fields');
-  const motivoSec = document.getElementById('me-motivo-section');
-  const motivoSel = document.getElementById('me-motivo');
-  if(isNaN(idx)||accionSel.value===''){
-    if(fieldsDiv) fieldsDiv.style.display='none';
-    if(motivoSec) motivoSec.style.display='none';
-    return;
-  }
-  const accion = _meAcciones[idx];
-  if(!accion) return;
-  if(accion.fields&&accion.fields.length>0){
-    const cols = Math.min(accion.fields.length,4);
-    fieldsDiv.innerHTML=`<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:12px">
-      ${accion.fields.map(f=>`<div class="fg"><label>${f.label.toUpperCase()}</label>
-        <input type="${f.type||'text'}" id="me-ext-${f.id}" placeholder="${f.placeholder||''}" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:100%">
-      </div>`).join('')}</div>`;
-    if(r?.extras) accion.fields.forEach(f=>{
-      const el=document.getElementById(`me-ext-${f.id}`);
-      if(el&&r.extras[f.label]!==undefined) el.value=r.extras[f.label];
-    });
-    fieldsDiv.style.display='block';
-  } else {
-    fieldsDiv.innerHTML=''; fieldsDiv.style.display='none';
-  }
-  if(accion.causas&&accion.causas.length){
-    motivoSel.innerHTML='<option value="">-- Seleccionar motivo --</option>'+
-      accion.causas.map((c,i)=>`<option value="${c}">${i+1}.- ${c.toUpperCase()}</option>`).join('');
-    if(r?.causa) motivoSel.value=r.causa;
-    else if(accion.causas.length===1) motivoSel.value=accion.causas[0];
-    motivoSec.style.display='block';
-  } else {
-    motivoSec.style.display='none';
-  }
+  const sel    = document.getElementById('me-causa');
+  if(!sel) return;
+  const descs  = DESCRIPCIONES_POR_MODULO[modulo]||[];
+  const causas = descs.length ? causasFor(descs[0]) : [];
+  const actual = r ? (r.causa||'') : sel.value;
+  const lista  = (actual && causas.indexOf(actual)<0) ? causas.concat([actual]) : causas;
+  sel.innerHTML = '<option value="">-- Seleccionar --</option>' +
+    lista.map(c=>`<option${c===actual?' selected':''}>${esc(c)}</option>`).join('');
+  sel.value = actual || '';
 }
 
 function saveModalEdit(id){
@@ -1664,43 +1516,24 @@ function saveModalEdit(id){
   const old = data[idx];
   const area = document.getElementById('me-area')?.value||old.area;
   const modulo = document.getElementById('me-modulo')?.value||old.modulo;
-  const accionIdx = parseInt(document.getElementById('me-accion')?.value);
   const descs = DESCRIPCIONES_POR_MODULO[modulo]||[];
   const descripcion = descs[0]||old.descripcion;
-  let extrasObj={}, causa=old.causa;
-  if(!isNaN(accionIdx)&&_meAcciones[accionIdx]){
-    const accion=_meAcciones[accionIdx];
-    extrasObj._accion=accion.label;
-    accion.fields.forEach(f=>{
-      const el=document.getElementById(`me-ext-${f.id}`);
-      if(el) extrasObj[f.label]=el.value.trim();
-    });
-    causa=document.getElementById('me-motivo')?.value||old.causa;
-  }
+  const causa = document.getElementById('me-causa')?.value || old.causa;
   const nuevoEstado = document.getElementById('me-estado')?.value||old.estado;
   const fechaReporte = document.getElementById('me-fecha-reporte')?.value||old.fechaReporte;
   const fechaResolucionInput = document.getElementById('me-fecha-resolucion')?.value;
-  const fechaResolucion = nuevoEstado==='Resuelto'
-    ? (fechaResolucionInput||old.fechaResolucion||today())
-    : null;
-  const depts = old.departamentos||[];
-  const newDeptDoneDates = {...(old.deptDoneDates||{})};
-  depts.forEach(d=>{
-    const el = document.getElementById('me-dept-'+d.replace(/\s/g,'-'));
-    if(el && el.value) newDeptDoneDates[d] = el.value+'T00:00:00.000Z';
-    else if(el && !el.value) delete newDeptDoneDates[d];
-  });
+  // Si se escribió una fecha, manda esa; si no, solo se completa al resolver
+  const fechaResolucion = fechaResolucionInput
+    || (nuevoEstado==='Resuelto' ? (old.fechaResolucion||today()) : null);
   data[idx]={...old,
     fechaReporte,
     sucursal:document.getElementById('me-sucursal')?.value||old.sucursal,
     area, modulo, descripcion,
-    extras:Object.keys(extrasObj).length?extrasObj:old.extras,
     causa,
-    prioridad:PRIORIDAD_POR_MODULO[modulo]||old.prioridad,
-    solicitante:document.getElementById('me-solicitante')?.value.trim()||old.solicitante,
+    solicitante:(document.getElementById('me-solicitante')?.value ?? old.solicitante ?? '').trim(),
+    observaciones:(document.getElementById('me-observaciones')?.value ?? old.observaciones ?? '').trim(),
     estado:nuevoEstado,
     fechaResolucion,
-    deptDoneDates:newDeptDoneDates,
   };
   saveData(data);
   toast(`Registro #${id} actualizado`,'ok');
@@ -1742,7 +1575,7 @@ function openModuleEditorByIdx(idx){
 
 function openModuleEditor(area, modulo){
   _cfgArea = area; _cfgModulo = modulo;
-  const cfg = (CONFIG.modConfig && CONFIG.modConfig[modulo]) || {area, prioridad:'Media', descLabel:modulo, acciones:[]};
+  const cfg = (CONFIG.modConfig && CONFIG.modConfig[modulo]) || {area, descLabel:modulo, acciones:[]};
   _cfgEditAcciones = JSON.parse(JSON.stringify(cfg.acciones||[]));
   renderConfigTabModuleEditor();
   renderConfigTab();
@@ -1752,24 +1585,13 @@ function renderConfigTabModuleEditor(){
   const editor = document.getElementById('cfg-editor');
   if(!editor) return;
   const cfg = (CONFIG.modConfig && CONFIG.modConfig[_cfgModulo]) || {};
-  const prio = cfg.prioridad || 'Media';
   let html = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">
       <div>
         <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px">${esc(_cfgArea)}</div>
         <div style="font-size:17px;font-weight:800;color:var(--primary)">${esc(_cfgModulo)}</div>
       </div>
-      <div style="display:flex;align-items:center;gap:10px">
-        <div style="display:flex;align-items:center;gap:6px">
-          <label style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px">Prioridad</label>
-          <select id="cfg-prioridad" style="padding:5px 9px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:#fff">
-            <option${prio==='Alta'?' selected':''}>Alta</option>
-            <option${prio==='Media'?' selected':''}>Media</option>
-            <option${prio==='Baja'?' selected':''}>Baja</option>
-          </select>
-        </div>
-        <button class="btn btn-primary btn-sm" onclick="cfgSaveModule()">Guardar modulo</button>
-      </div>
+      <button class="btn btn-primary btn-sm" onclick="cfgSaveModule()">Guardar modulo</button>
     </div>
     <div class="section-title">Acciones</div>`;
 
@@ -1892,7 +1714,6 @@ function cfgRemoveMotivo(ai,mi){
 
 async function cfgSaveModule(){
   if(!_cfgModulo) return;
-  const prioridad = document.getElementById('cfg-prioridad')?.value||'Media';
   _cfgEditAcciones = cfgReadCurrentAcciones();
   _cfgEditAcciones.forEach(a=>{
     a.fields.forEach(f=>{ if(!f.id) f.id = sanitizeFieldId(f.label); });
@@ -1900,7 +1721,6 @@ async function cfgSaveModule(){
   const cleaned = _cfgEditAcciones.filter(a=>a.label.trim());
   if(!CONFIG.modConfig) CONFIG.modConfig = {};
   if(!CONFIG.modConfig[_cfgModulo]) CONFIG.modConfig[_cfgModulo] = {area:_cfgArea, descLabel:_cfgModulo};
-  CONFIG.modConfig[_cfgModulo].prioridad = prioridad;
   CONFIG.modConfig[_cfgModulo].acciones  = cleaned;
   if(!CONFIG.modConfig[_cfgModulo].descLabel) CONFIG.modConfig[_cfgModulo].descLabel = _cfgModulo;
   applyConfig();
@@ -1951,7 +1771,7 @@ function renderDashboard(){
     if(!anioValChart && aniosEnDatos.length) selAnioChart.value = aniosEnDatos[0];
   }
 
-  // ── Filtros globales (KPIs, Áreas, Departamentos) ──
+  // ── Filtros globales del dashboard ──
   const fAnio = selAnioTop?.value || '';
   const fMes  = document.getElementById('dash-filter-mes')?.value || '';
   const data = allData.filter(r=>{
@@ -1971,21 +1791,20 @@ function renderDashboard(){
     : fAnio ? fAnio : fMes ? ['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][+fMes]
     : 'histórico';
 
-  // Días promedio de resolución global (todos los departamentos combinados)
-  const DEPTS_KPI = ['Key User','Auditoría','Desarrollo'];
-  const diasGlobal = data.flatMap(r=>
-    DEPTS_KPI.filter(d=>(r.deptDone||[]).includes(d) && r.deptDoneDates?.[d] && r.fechaReporte)
-      .map(d=>Math.round((new Date(r.deptDoneDates[d])-new Date(r.fechaReporte))/(1000*60*60*24)))
-  );
+  // Días promedio entre la solicitud y su resolución
+  const diasGlobal = data
+    .filter(r=>r.estado==='Resuelto' && r.fechaReporte && r.fechaResolucion)
+    .map(r=>Math.round((new Date(r.fechaResolucion)-new Date(r.fechaReporte))/(1000*60*60*24)));
   const promDiasGlobal = diasGlobal.length ? Math.round(diasGlobal.reduce((a,b)=>a+b,0)/diasGlobal.length) : null;
   const diasKpiVal  = promDiasGlobal!==null ? promDiasGlobal : '–';
+  const diasKpiUnid = promDiasGlobal===1 ? 'día' : 'días';
   const diasKpiSub  = promDiasGlobal!==null ? 'días promedio de soporte' : 'sin datos de resolución';
 
   document.getElementById('kpi-grid').innerHTML = `
     <div class="kpi-card blue"><div class="kpi-label">Total registros</div><div class="kpi-value">${total}</div></div>
     <div class="kpi-card red"><div class="kpi-label">Pendientes</div><div class="kpi-value">${pendientes}</div></div>
     <div class="kpi-card green"><div class="kpi-label">Resueltos</div><div class="kpi-value">${resueltos}</div></div>
-    <div class="kpi-card yellow"><div class="kpi-label">Tiempo de soporte</div><div class="kpi-value">${diasKpiVal}${promDiasGlobal!==null?'<span style="font-size:18px;font-weight:500"> días</span>':''}</div></div>
+    <div class="kpi-card yellow"><div class="kpi-label">Tiempo de soporte</div><div class="kpi-value">${diasKpiVal}${promDiasGlobal!==null?`<span style="font-size:18px;font-weight:500"> ${diasKpiUnid}</span>`:''}</div></div>
   `;
 
   // ── Casos por Área ──
@@ -2023,45 +1842,6 @@ function renderDashboard(){
     </div>`;
   }).join('') || '<div style="color:var(--muted);font-size:13px;padding:16px 0">Sin registros</div>';
 
-  // ── Departamentos ──
-  const DEPTS = ['Key User','Auditoría','Desarrollo'];
-  const DEPT_COLORS = {
-    'Key User': {bar:'#3b82f6'},
-    'Auditoría':{bar:'#f59e0b'},
-    'Desarrollo':{bar:'#10b981'}
-  };
-  const totalRegistros = data.length;
-  document.getElementById('dept-cards').innerHTML = DEPTS.map(dept=>{
-    const asignados  = data.filter(r=>(r.departamentos||[]).includes(dept)).length;
-    const completados= data.filter(r=>(r.deptDone||[]).includes(dept)).length;
-    const pendDept   = asignados - completados;
-    // % del total de registros en que intervino el departamento
-    const pctTotal   = totalRegistros ? Math.round((asignados/totalRegistros)*100) : 0;
-    const c = DEPT_COLORS[dept];
-    // Promedio de días de resolución (deptDoneDates - fechaReporte) para completados
-    const diasArr = data
-      .filter(r=>(r.deptDone||[]).includes(dept) && r.deptDoneDates?.[dept] && r.fechaReporte)
-      .map(r=>Math.round((new Date(r.deptDoneDates[dept])-new Date(r.fechaReporte))/(1000*60*60*24)));
-    const promDias = diasArr.length ? Math.round(diasArr.reduce((a,b)=>a+b,0)/diasArr.length) : null;
-    const diasLabel = promDias!==null ? `${promDias} día${promDias!==1?'s':''} prom.` : 'Sin datos';
-    return `<div style="padding:12px 0;border-bottom:1px solid var(--border)">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <span style="font-weight:700;font-size:14px">${dept}</span>
-        <span style="font-size:12px;color:var(--muted)">${asignados} caso${asignados!==1?'s':''}</span>
-      </div>
-      <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;margin-bottom:8px">
-        <span style="color:var(--success)">✓ ${completados} completados</span>
-        <span style="color:var(--warning)">○ ${pendDept} pendientes</span>
-      </div>
-      <div style="background:#e2e8f0;border-radius:4px;height:6px">
-        <div style="background:${c.bar};border-radius:4px;height:6px;width:${pctTotal}%;transition:width .4s"></div>
-      </div>
-      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
-        <span>⏱ ${diasLabel}</span>
-        <span>${pctTotal}% del total de registros</span>
-      </div>
-    </div>`;
-  }).join('');
 
   // ── Top Solicitantes y Sucursales (barras verticales apiladas por área) ──
   const AREA_BAR_COLORS={'Bodega':'#1a3a5c','Producción':'#00b4d8'};
@@ -2111,7 +1891,7 @@ function renderDashboard(){
     });
   }
 
-  renderTopChart('dash-top-usuarios',   'solicitante', k=>k);
+  renderTopChart('dash-top-usuarios',   'area',        k=>k);
   renderTopChart('dash-top-sucursales', 'sucursal',    k=>fmtSuc(k));
 
   // ── Por Mes y Área / Por Día y Área ──
@@ -2192,13 +1972,14 @@ function renderDashboard(){
 function exportCSV(){
   const data = loadData();
   if(!data.length){ toast('Sin datos para exportar','err'); return; }
-  const headers = ['ID','Fecha Reporte','Sucursal','Área','Módulo','Descripción','Causa','Prioridad','Solicitante','Estado','Fecha Resolución','Días Resolución'];
+  const headers = ['ID','Fecha Reporte','Sucursal','Área','Módulo','Descripción','Causa','Solicitado por','Observaciones','Estado','Fecha Resolución','Días Resolución'];
   const rows = data.map(r=>[
     r.id, r.fechaReporte, r.sucursal||'', r.area||'', r.modulo||'',
     `"${(r.descripcion||'').replace(/"/g,'""')}"`,
     `"${(r.causa||'').replace(/"/g,'""')}"`,
-    r.prioridad, r.solicitante||'',
-    r.estado, r.fechaResolucion||'',
+    `"${(r.solicitante||'').replace(/"/g,'""')}"`,
+    `"${(r.observaciones||'').replace(/"/g,'""').replace(/\r?\n/g,' ')}"`,
+    estadoLabel(r.estado), r.fechaResolucion||'',
     r.estado==='Resuelto'&&r.fechaResolucion? daysBetween(r.fechaReporte,r.fechaResolucion):''
   ].join(','));
   const csv = [headers.join(','),...rows].join('\n');
@@ -2284,11 +2065,12 @@ function showApp(){
   if(!s) return;
   document.getElementById('login-screen').style.display='none';
   document.getElementById('app-shell').style.display='flex';
-  // Sidebar user info
-  const hdrUser = document.getElementById('hdr-user');
-  hdrUser.style.display='block';
-  document.getElementById('hdr-avatar').textContent = s.username.charAt(0).toUpperCase();
+  // Usuario en la barra superior
+  document.getElementById('hdr-user').style.display='flex';
+  document.getElementById('hdr-avatar').textContent = s.username.slice(0,2).toUpperCase();
   document.getElementById('hdr-username').textContent = s.username;
+  const rol = document.getElementById('nav-menu-rol');
+  if(rol) rol.textContent = s.role==='admin' ? 'Administrador' : 'Usuario';
   // Tabs solo admin
   document.getElementById('tab-btn-usuarios').style.display = s.role==='admin'?'flex':'none';
   document.getElementById('tab-btn-config').style.display   = s.role==='admin'?'flex':'none';
@@ -2381,16 +2163,24 @@ showTab = function(name){
     const m = onclick.match(/showTab\('(\w+)'\)/);
     if(m) el.classList.toggle('active', m[1]===name);
   });
-  const TITLES={dashboard:'Dashboard',historial:'Historial',usuarios:'Usuarios',config:'Configuración'};
-  const t=document.getElementById('topbar-title');
-  if(t) t.textContent=TITLES[name]||name;
   if(name==='usuarios') renderUsuarios();
 };
 
+function toggleUserMenu(ev){
+  ev.stopPropagation();
+  const m = document.getElementById('nav-menu');
+  if(m) m.classList.toggle('open');
+}
+document.addEventListener('click', ()=>{
+  const m = document.getElementById('nav-menu');
+  if(m) m.classList.remove('open');
+});
+
 function openNuevoRegistroModal(){
   if(!_editMode) clearForm();
-  document.getElementById('f-fecha').value = today();
-  document.getElementById('modal-registro').style.display='block';
+  if(!_editMode) document.getElementById('f-fecha').value = today();
+  pintarFechaReporte();
+  document.getElementById('modal-registro').style.display='flex';
   document.body.style.overflow='hidden';
 }
 function closeNuevoRegistroModal(){
@@ -2403,8 +2193,8 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   const _hoy = new Date();
   const _fechaStr = _hoy.toLocaleDateString('es-EC',{day:'numeric',month:'short',year:'numeric'});
   document.getElementById('hdr-date').textContent = _fechaStr;
-  const sd = document.getElementById('sidebar-date');
-  if(sd) sd.textContent = _fechaStr;
+  const _fechaLarga = _hoy.toLocaleDateString('es-EC',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('hdr-date').textContent = _fechaLarga;
   initForm();
   await fetchAllRecords();
   await loadConfig();

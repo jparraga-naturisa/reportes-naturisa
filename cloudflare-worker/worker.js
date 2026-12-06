@@ -2938,8 +2938,9 @@ async function refrescoPesado(env) {
 
 // â”€â”€ Control de Cambios â€“ D1 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-const CAMBIOS_COLS = ['id','fechaReporte','sucursal','area','modulo','descripcion','extras','causa','prioridad','solicitante','estado','fechaResolucion','creadoEn','departamentos','deptDone','deptDoneDates']
-const JSON_COLS    = new Set(['extras','departamentos','deptDone','deptDoneDates'])
+const CAMBIOS_COLS = ['id','fechaReporte','sucursal','area','modulo','descripcion','causa','solicitante','observaciones','estado','fechaResolucion','creadoEn']
+// Ya no queda ninguna columna con JSON adentro: las filas pasan tal cual.
+const JSON_COLS    = new Set()
 
 function rowToRecord(row) {
   const rec = { ...row }
@@ -2993,9 +2994,9 @@ async function sendCambioEmail(env, { record, solicitanteEmail, destinatarios })
           <tr><td style="padding:5px 0">Módulo</td><td style="padding:5px 0;color:#1e293b">${moduloLabel}</td></tr>
           <tr><td style="padding:5px 0">Sucursal</td><td style="padding:5px 0;color:#1e293b">${record.sucursal || '–'}</td></tr>
           ${record.piscina ? `<tr><td style="padding:5px 0">Piscina</td><td style="padding:5px 0;color:#1e293b">${record.piscina}</td></tr>` : ''}
-          <tr><td style="padding:5px 0">Solicitante</td><td style="padding:5px 0;font-weight:600;color:#1e293b">${record.solicitante || '–'}</td></tr>
           ${!esProduccion && record.descripcion ? `<tr><td style="padding:5px 0">Descripción</td><td style="padding:5px 0;color:#1e293b">${record.descripcion}</td></tr>` : ''}
           ${record.causa ? `<tr><td style="padding:5px 0">Causa</td><td style="padding:5px 0;color:#1e293b">${record.causa}</td></tr>` : ''}
+          ${record.observaciones ? `<tr><td style="padding:5px 0;vertical-align:top">Observaciones</td><td style="padding:5px 0;color:#1e293b;white-space:pre-wrap">${record.observaciones}</td></tr>` : ''}
         </table>
         <p style="margin:16px 0 0;font-size:12px;color:#94a3b8">Generado automáticamente por Control de Cambios Naturisa.</p>
       </div>
@@ -3085,14 +3086,13 @@ async function handleCambiosD1(request, url, env) {
         const row = recordToRow(r)
         return env.db.prepare(
           `INSERT OR REPLACE INTO cambios_registros
-           (id,fechaReporte,sucursal,area,modulo,descripcion,extras,causa,prioridad,solicitante,estado,fechaResolucion,creadoEn,departamentos,deptDone,deptDoneDates)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+           (id,fechaReporte,sucursal,area,modulo,descripcion,causa,solicitante,observaciones,estado,fechaResolucion,creadoEn)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`
         ).bind(
           row.id||null, row.fechaReporte||null, row.sucursal||null, row.area||null,
-          row.modulo||null, row.descripcion||null, row.extras||'{}', row.causa||null,
-          row.prioridad||null, row.solicitante||null, row.estado||'Abierto',
-          row.fechaResolucion||null, row.creadoEn||null,
-          row.departamentos||'[]', row.deptDone||'{}', row.deptDoneDates||'{}'
+          row.modulo||null, row.descripcion||null, row.causa||null,
+          row.solicitante||null, row.observaciones||null, row.estado||'Abierto',
+          row.fechaResolucion||null, row.creadoEn||null
         )
       })
       // Borrar registros que ya no existen en el array enviado
@@ -3511,6 +3511,7 @@ async function handleEmailCambio(message, env) {
   const sucursal    = campo('SUCURSAL')
   const solicitante = campo('SOLICITANTE') || message.from || ''
   const causa       = campo('CAUSA')
+  const observaciones = campo('OBSERVACIONES') || campo('OBSERVACION') || ''
 
   // El asunto es la descripción
   const descripcion = (message.headers?.get('subject') || '').replace(/^(Re|Fwd):\s*/i, '').trim()
@@ -3529,13 +3530,12 @@ async function handleEmailCambio(message, env) {
 
   await env.db.prepare(
     `INSERT INTO cambios_registros
-     (id,fechaReporte,sucursal,area,modulo,descripcion,extras,causa,prioridad,solicitante,estado,fechaResolucion,creadoEn,departamentos,deptDone,deptDoneDates)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+     (id,fechaReporte,sucursal,area,modulo,descripcion,causa,solicitante,observaciones,estado,fechaResolucion,creadoEn)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`
   ).bind(
     nextId, fecha, sucursal, area, modulo, descripcion,
-    '{}', causa, 'Media', solicitante,
-    'Abierto', null, new Date().toISOString(),
-    '[]', '{}', '{}'
+    causa, solicitante, observaciones || null,
+    'Abierto', null, new Date().toISOString()
   ).run()
 
   // Confirmar al remitente
@@ -3636,6 +3636,29 @@ async function leerSesionUsuarios(request, env) {
   return s
 }
 
+// ── Cedulas: en Seguridad, RRHH y Data Maestra hay cedulas guardadas sin el 0 inicial (o con espacios/guiones).
+// Para comparar se usan solo los digitos sin ceros a la izquierda: 0912345678 y 912345678 son la misma persona.
+const cedDigitos = v => String(v ?? '').replace(/\D/g, '').replace(/^0+/, '')
+// Como se puede haber guardado la misma cedula (para preguntarle a las APIs, que filtran por texto exacto)
+function cedVariantes(ced) {
+  const n = cedDigitos(ced)
+  if (!n) return []
+  // Como se escribio, sin el 0 del inicio y, si le falta (9 digitos), con el 0 puesto
+  return [...new Set([String(ced || '').trim(), n, n.length === 9 ? '0' + n : null].filter(Boolean))]
+}
+// Pregunta a la API por cada forma de escribir la cedula y junta lo que coincida en digitos
+async function secGetPorCedula(env, recurso, ced, base, pageSize = 50) {
+  const vistos = new Map()
+  for (const v of cedVariantes(ced)) {
+    const filas = await secGet(env, `${recurso}?identification=${encodeURIComponent(v)}&pageSize=${pageSize}`, base)
+    for (const f of filas) {
+      if (cedDigitos(f.identification) !== cedDigitos(ced)) continue
+      vistos.set(JSON.stringify(f.idUser ?? f.id ?? f), f)
+    }
+  }
+  return [...vistos.values()]
+}
+
 // Lecturas a la API de Seguridad con la cuenta de servicio (token cacheado por isolate)
 let _secToken = null, _secTokenExp = 0
 async function secGet(env, path, base = SEC_BASE) {
@@ -3724,8 +3747,9 @@ async function catalogoUsuarios(env, forzar) {
   const rrhhPorCedula = new Map()
   for (const e of (empleados || []).slice().sort((a, b) => String(a.hireDate || '').localeCompare(String(b.hireDate || '')))) {
     if (e.status !== 'ACTIVO' || !e.identification) continue
-    // Cedula repetida (recontratos): queda el ingreso mas reciente
-    rrhhPorCedula.set(String(e.identification).trim(), {
+    // Cedula repetida (recontratos): queda el ingreso mas reciente. La llave son solo los digitos
+    // (hay cedulas guardadas sin el 0 inicial), ver cedDigitos
+    rrhhPorCedula.set(cedDigitos(e.identification), {
       cargo: tituloEs(e.position || e.positionDescription),
       centroCosto: tituloEs(e.costCenter),
       area: tituloEs(e.subcostCenter),
@@ -3793,7 +3817,7 @@ async function cedulasTransportistasDM(env, fresco) {
   if (!fresco && _dmCedulas && Date.now() - _dmCedulasEn < 60 * 1000) return _dmCedulas
   try {
     const filas = await secGet(env, 'freight_transporter?status=ACTIVO&pageSize=10000', DM_LOGISTICA_BASE)
-    _dmCedulas = new Set(filas.filter(t => t.status === 'ACTIVO').map(t => String(t.identification || '').trim()))
+    _dmCedulas = new Set(filas.filter(t => t.status === 'ACTIVO').map(t => cedDigitos(t.identification)))
     _dmCedulasEn = Date.now()
     return _dmCedulas
   } catch (e) { console.error('Data Maestra transportistas:', e); return null }
@@ -4171,23 +4195,29 @@ async function handleUsuariosD1(request, url, env) {
     // ── Consulta por cedula: esta en la empresa? tiene usuario? que aplicaciones, roles y sucursales ──
     if (path === '/d1/usuarios/consulta' && request.method === 'GET') {
       const ced = String(url.searchParams.get('cedula') || '').trim()
-      if (!/^\d{10,13}$/.test(ced)) return json({ error: 'Ingresa una cédula de 10 dígitos (o 13 si es RUC)' }, 400)
+      if (!/^\d{9,13}$/.test(ced)) return json({ error: 'Ingresa una cédula de 10 dígitos (o 13 si es RUC)' }, 400)
       const cat = await catalogoUsuarios(env)
-      // Los filtros por identification de RRHH y Seguridad si filtran; igual se compara exacto por si cambian
-      const [emps, usrs, dmTransp] = await Promise.all([
-        secGet(env, `employees?identification=${ced}&pageSize=50`, RRHH_BASE).catch(() => null),
-        secGet(env, `users?identification=${ced}&pageSize=50`),
-        secGet(env, `freight_transporter?identification=${ced}&pageSize=20`, DM_LOGISTICA_BASE).catch(() => null)
+      // Los filtros por identification de RRHH y Seguridad si filtran, pero por texto exacto: hay cedulas
+      // guardadas sin el 0 inicial, asi que se pregunta por cada forma y se compara solo por digitos
+      const [emps, usrsApi, dmTransp] = await Promise.all([
+        secGetPorCedula(env, 'employees', ced, RRHH_BASE).catch(() => null),
+        secGetPorCedula(env, 'users', ced),
+        secGetPorCedula(env, 'freight_transporter', ced, DM_LOGISTICA_BASE, 20).catch(() => null)
       ])
+      // Respaldo: si el filtro de la API no lo encuentra (cedula guardada con espacios, guiones u otro
+      // formato raro), se busca por digitos en el catalogo completo de usuarios, que ya esta en memoria
+      const usrs = usrsApi.length ? usrsApi
+        : [...cat.usuarios.values()].filter(u => cedDigitos(u.identification) === cedDigitos(ced))
       // Registro en Data Maestra como transportista (prefiere el ACTIVO si hay varios)
-      const dmRegs = (dmTransp || []).filter(t => String(t.identification || '').trim() === ced)
+      const dmRegs = (dmTransp || [])
       const dm = dmRegs.find(t => t.status === 'ACTIVO') || dmRegs[0] || null
       const registros = (emps || [])
-        .filter(e => String(e.identification || '').trim() === ced)
         .sort((a, b) => String(b.hireDate || '').localeCompare(String(a.hireDate || '')))
         .map(e => ({
           // Solo datos laborales: el registro de RRHH trae sueldo y cargas familiares que no se exponen
           estado: e.status || '',
+          // Como esta escrita la cedula en RRHH (puede venir sin el 0 inicial)
+          identificacion: String(e.identification || '').trim(),
           nombres: tituloEs([e.firstName, e.middleName].filter(Boolean).join(' ')),
           apellidos: tituloEs([e.lastName, e.maternalLastName].filter(Boolean).join(' ')),
           cargo: tituloEs(e.position || e.positionDescription),
@@ -4200,7 +4230,7 @@ async function handleUsuariosD1(request, url, env) {
           email: e.email || ''
         }))
       const usuarios = []
-      for (const u of usrs.filter(x => String(x.identification || '').trim() === ced)) {
+      for (const u of usrs) {
         const [uar, usub] = await Promise.all([
           secGet(env, `user_application_role?userId=${u.idUser}&pageSize=500`),
           secGet(env, `user_subsidiaries?userId=${u.idUser}&pageSize=500`)
@@ -4221,6 +4251,8 @@ async function handleUsuariosD1(request, url, env) {
         ).bind(u.idUser).first()
         usuarios.push({
           idUser: u.idUser, username: u.username || '', estado: u.status || '',
+          // Como esta escrita la cedula en Seguridad (puede venir sin el 0 inicial)
+          identificacion: String(u.identification || '').trim(),
           nombres: (u.firstNames || '').trim(), apellidos: (u.lastNames || '').trim(),
           email: u.email || '', telefono: u.phone || '',
           cargoAp1: cat.cargos.get(u.departmentPositionId) || '', departamentoAp1: cat.departamentos.get(u.departmentId) || '',
@@ -4232,9 +4264,11 @@ async function handleUsuariosD1(request, url, env) {
           solicitudAbierta: abierta || null
         })
       }
+      // La solicitud pudo guardarse con la cedula escrita de otra forma (con o sin el 0 inicial)
+      const vars = cedVariantes(ced)
       const altaAbierta = await env.db.prepare(
-        `SELECT id, estado FROM usuarios_solicitudes WHERE tipo = 'ALTA' AND user_identificacion = ? AND estado IN ('PENDIENTE','APROBADA')`
-      ).bind(ced).first()
+        `SELECT id, estado FROM usuarios_solicitudes WHERE tipo = 'ALTA' AND user_identificacion IN (${vars.map(() => '?').join(',')}) AND estado IN ('PENDIENTE','APROBADA')`
+      ).bind(...vars).first()
       return json({
         cedula: ced,
         rrhhDisponible: emps !== null,
@@ -4267,7 +4301,7 @@ async function handleUsuariosD1(request, url, env) {
       for (const r of results) {
         let ced = r.user_identificacion
         if (!ced) { try { ced = JSON.parse(r.datos || '{}').identificacion } catch {} }
-        r.en_rrhh = cat.rrhhDisponible ? cat.rrhhPorCedula.has(String(ced || '').trim()) : null
+        r.en_rrhh = cat.rrhhDisponible ? cat.rrhhPorCedula.has(cedDigitos(ced)) : null
       }
       // Ediciones y bajas: datos actuales del usuario en AP1 (para mostrarlos igual que en un alta)
       for (const r of results) {
@@ -4276,7 +4310,7 @@ async function handleUsuariosD1(request, url, env) {
           departamento: cat.departamentos.get(u.departmentId) || '', cargo: cat.cargos.get(u.departmentPositionId) || '',
           rrhh: null }
         // Departamento y Cargo se muestran siempre desde RRHH (el departamento es el del cargo equivalente en Seguridad)
-        const e = cat.rrhhPorCedula.get(String(r.user_identificacion || '').trim())
+        const e = cat.rrhhPorCedula.get(cedDigitos(r.user_identificacion))
         if (u && e) {
           const cs = cargoSeguridadDe(cat, e.cargo)
           const dep = cs && cs.dep ? cat.departamentos.get(cs.dep) : ''
@@ -4286,7 +4320,7 @@ async function handleUsuariosD1(request, url, env) {
       // Transportistas: ¿ya esta en Data Maestra? (true / false; null si no se pudo consultar)
       if (results.some(requiereDataMaestra)) {
         const dm = await cedulasTransportistasDM(env, url.searchParams.get('fresco') === '1')
-        for (const r of results) if (requiereDataMaestra(r)) r.en_data_maestra = dm ? dm.has(String(r.user_identificacion || '').trim()) : null
+        for (const r of results) if (requiereDataMaestra(r)) r.en_data_maestra = dm ? dm.has(cedDigitos(r.user_identificacion)) : null
       }
       return json({ data: results })
     }
@@ -4310,8 +4344,11 @@ async function handleUsuariosD1(request, url, env) {
       const nomRol = id => { const r = cat.rolesTodos.get(id); return r ? `${cat.aplicaciones.get(r.app) || 'App ' + r.app} · ${r.nombre}` : String(id) }
 
       if (tipo === 'ALTA') {
-        const ced = String(datos.identificacion || '').trim()
+        // Si viene de 9 digitos (en RRHH/Seguridad hay cedulas sin el 0 inicial) se guarda con el 0
+        let ced = String(datos.identificacion || '').replace(/\D/g, '')
+        if (ced.length === 9) ced = '0' + ced
         if (!/^\d{10,13}$/.test(ced)) return json({ error: 'La cédula debe tener 10 dígitos (o 13 si es RUC)' }, 400)
+        datos.identificacion = ced
         if (!String(datos.nombres || '').trim() || !String(datos.apellidos || '').trim()) return json({ error: 'Nombres y apellidos son obligatorios' }, 400)
         // Formato nuevo: roleIds (de cualquier aplicacion) y sucursales; el anterior (un rol de AP1 Balanceado) se sigue aceptando
         const roleIds = ids(datos.roleIds), sucs = ids(datos.sucursales)
@@ -4335,17 +4372,25 @@ async function handleUsuariosD1(request, url, env) {
         if (depCargo) datos.departmentId = depCargo
         datos.departamentoNombre = cat.departamentos.get(parseInt(datos.departmentId, 10)) || null
         datos.cargoNombre = cat.cargos.get(parseInt(datos.cargoId, 10)) || null
-        const existe = [...cat.usuarios.values()].find(u => u.identification === ced)
-        if (existe) return json({ error: `Ya existe el usuario ${existe.username} (${existe.firstNames} ${existe.lastNames}, ${existe.status}) con esa cédula. Pide un CAMBIO en lugar de un alta.` }, 409)
+        // La cedula se compara solo por digitos: en Seguridad hay cedulas guardadas sin el 0 inicial
+        const existe = [...cat.usuarios.values()].find(u => cedDigitos(u.identification) === cedDigitos(ced))
+        if (existe) {
+          // Si esta escrita distinto (sin el 0 inicial) se dice, para que no parezca un error de la pantalla
+          const otra = String(existe.identification || '').trim() !== ced ? ` (en Seguridad está escrita ${existe.identification})` : ''
+          return json({ error: `Ya existe el usuario ${existe.username} (${existe.firstNames} ${existe.lastNames}, ${existe.status}) con esa cédula${otra}. Pide un CAMBIO en lugar de un alta.` }, 409)
+        }
+        const varsAlta = cedVariantes(ced)
         const dup = await env.db.prepare(
-          `SELECT id FROM usuarios_solicitudes WHERE tipo = 'ALTA' AND user_identificacion = ? AND estado IN ('PENDIENTE','APROBADA')`
-        ).bind(ced).first()
+          `SELECT id FROM usuarios_solicitudes WHERE tipo = 'ALTA' AND user_identificacion IN (${varsAlta.map(() => '?').join(',')}) AND estado IN ('PENDIENTE','APROBADA')`
+        ).bind(...varsAlta).first()
         if (dup) return json({ error: `Ya hay una solicitud de alta abierta para esa cédula (#${dup.id})` }, 409)
         afectado = { id: null, nombre: `${datos.nombres} ${datos.apellidos}`.trim(), ced }
       } else {
         const uid = parseInt(b.userId, 10)
         if (!uid) return json({ error: 'Falta el usuario' }, 400)
-        if (!motivo) return json({ error: 'El motivo es obligatorio' }, 400)
+        // En un CAMBIO el motivo es opcional (el resumen ya dice que se agrega o se quita);
+        // en una BAJA si se pide, para saber por que se desactiva al usuario
+        if (tipo === 'BAJA' && !motivo) return json({ error: 'Indica el motivo de la baja' }, 400)
         // El usuario debe estar en el campamento de la solicitud, salvo en una edicion que justo lo agrega a ese campamento
         // (ej. un usuario que todavia no tiene ninguna sucursal)
         const loAgrega = tipo === 'CAMBIO' && (Array.isArray(datos.sucursalesAgregar) ? datos.sucursalesAgregar : []).map(Number).includes(sid)
@@ -4424,12 +4469,22 @@ async function handleUsuariosD1(request, url, env) {
       // Transportista: ya no se exige confirmar Data Maestra al ejecutar; la lista avisa (en vivo) si aun no esta
       const llevaTransportista = requiereDataMaestra(sol)
       // Usuario nuevo marcado como ejecutado: tiene que existir ya en AP1; se guarda su usuario
-      let creado = null
+      let creado = null, cedulaAp1 = null
       if (nuevo === 'EJECUTADA' && sol.tipo === 'ALTA') {
         const ced = String(sol.user_identificacion || '').trim()
-        const enAp1 = (await secGet(env, `users?identification=${ced}&pageSize=50`)).filter(u => String(u.identification || '').trim() === ced)
+        // Se busca por cada forma de escribir la cedula (en Seguridad las hay sin el 0 inicial)
+        let enAp1 = await secGetPorCedula(env, 'users', ced)
+        // Si el filtro de la API no lo encuentra (cedula con espacios, guiones u otro formato), se busca
+        // por digitos en la lista completa de usuarios, leida fresca porque lo acaban de crear
+        if (!enAp1.length) {
+          const catFresco = await catalogoUsuarios(env, true)
+          enAp1 = [...catFresco.usuarios.values()].filter(u => cedDigitos(u.identification) === cedDigitos(ced))
+        }
         if (!enAp1.length) return json({ error: `Todavía no existe en AP1 un usuario con la cédula ${ced}. Créalo primero en AP1 → Seguridad y luego márcalo como ejecutado.` }, 409)
-        creado = enAp1[0]
+        // Si hay varios, el activo manda
+        creado = enAp1.find(u => u.status === 'ACTIVO') || enAp1[0]
+        // Se avisa si en AP1 quedo escrita distinto (sin el 0 del inicio)
+        if (String(creado.identification || '').trim() !== ced) cedulaAp1 = String(creado.identification || '').trim()
       }
       await env.db.prepare(
         'UPDATE usuarios_solicitudes SET estado = ?, resuelto_por = ?, resuelto_en = ?, comentario_admin = COALESCE(?, comentario_admin) WHERE id = ?'
@@ -4457,10 +4512,10 @@ async function handleUsuariosD1(request, url, env) {
       let nota = null
       if (nuevo === 'EJECUTADA' && llevaTransportista) {
         const dm = await cedulasTransportistasDM(env, true)
-        if (dm && !dm.has(String(final.user_identificacion || '').trim())) nota = 'Transportista: falta registrarlo en Data Maestra (Logística → Transportistas).'
+        if (dm && !dm.has(cedDigitos(final.user_identificacion))) nota = 'Transportista: falta registrarlo en Data Maestra (Logística → Transportistas).'
       }
       const teams = await avisarTeams(env, final, nuevo, s.n, { comentario, usuario: final.creado_usuario, nota })
-      return json({ ok: true, correoDataMaestra: correoDM, teams })
+      return json({ ok: true, correoDataMaestra: correoDM, teams, cedulaAp1 })
     }
 
     // ── Configuracion (solo admin) ──

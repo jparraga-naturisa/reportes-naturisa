@@ -24,3 +24,4 @@ build/
 
 # Respaldos locales de cupos de diesel (datos, no codigo)
 cupos-diesel/respaldo-*.json
+cloudflare-worker/respaldos/

@@ -70,6 +70,11 @@ class NaturisaHandler(http.server.BaseHTTPRequestHandler):
         print(f'  {self.command:<6} {self.path}  →  {status}')
 
     def send_cors(self):
+        # Sin esto el navegador se queda con la copia vieja del HTML y los
+        # cambios recien guardados no se ven hasta un Ctrl+Shift+R.
+        self.send_header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+        self.send_header('Pragma', 'no-cache')
+        self.send_header('Expires', '0')
         self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
         self.send_header('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept, X-Api-Key')
@@ -89,7 +94,9 @@ class NaturisaHandler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path in ('/', '/index.html'):
+        # Se ignora la query para que un ?v=2 (romper cache del navegador) siga sirviendo la pagina.
+        ruta_base = self.path.split('?', 1)[0]
+        if ruta_base in ('/', '/index.html'):
             html_path = Path(HTML_FILE)
             if not html_path.exists():
                 self.send_error(404, f'No se encontró {HTML_FILE}')
