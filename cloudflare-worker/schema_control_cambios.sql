@@ -21,7 +21,9 @@ CREATE TABLE IF NOT EXISTS cambios_registros (
 --   06-dic-2026  DROP COLUMN prioridad, departamentos, deptDone, deptDoneDates, extras
 --                (la categoria y el flujo Key User / Auditoria / Desarrollo salieron
 --                 de la aplicacion; los campos extras ya no se piden)
--- Ambos cambios ya estan aplicados en produccion. Respaldo de los 97 registros con
+--   06-dic-2026  CREATE cambios_config y cambios_usuarios, que faltaban en D1
+--                (sin ellas, Configuracion y Usuarios no guardaban nada)
+-- Todos estos cambios ya estan aplicados en produccion. Respaldo de los 97 registros con
 -- sus columnas viejas: cloudflare-worker/respaldos/cambios_registros_2026-12-06.json
 
 CREATE TABLE IF NOT EXISTS cambios_config (
@@ -29,21 +31,21 @@ CREATE TABLE IF NOT EXISTS cambios_config (
   value TEXT NOT NULL
 );
 
+-- email: lo escribe el POST del worker; sin la columna ese guardado da 500.
 CREATE TABLE IF NOT EXISTS cambios_usuarios (
   id       INTEGER PRIMARY KEY,
   username TEXT UNIQUE NOT NULL,
   password TEXT NOT NULL,
-  role     TEXT DEFAULT 'user'
+  role     TEXT DEFAULT 'user',
+  email    TEXT
 );
 
--- Insertar usuarios por defecto (solo si la tabla está vacía)
+-- Usuarios por defecto: los mismos dos que trae la pantalla en su lista
+-- hardcodeada, para que crear la tabla no habilite logins que hoy no existen.
+-- (La lista vieja de seis se retiro el 06-dic-2026 al crear la tabla en D1.)
 INSERT OR IGNORE INTO cambios_usuarios (id, username, password, role) VALUES
   (1, 'jparraga', 'Naturisa2025', 'admin'),
-  (2, 'jcorozo',  'Naturisa2025', 'admin'),
-  (3, 'jcorozo2', 'Naturisa2025', 'admin'),
-  (4, 'producc',  'Naturisa2024', 'user'),
-  (5, 'bodega',   'Naturisa2024', 'user'),
-  (6, 'ssgg',     'Naturisa2024', 'user');
+  (2, 'jcorozo',  'Naturisa2025', 'admin');
 
 -- Destinatarios del correo de notificacion de cambios (GET/POST /d1/cambios-notificaciones)
 CREATE TABLE IF NOT EXISTS cambios_notificaciones (
