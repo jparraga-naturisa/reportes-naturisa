@@ -512,6 +512,12 @@ tbody tr:last-child td{border-bottom:none}
       <option value="">-- Selecciona el módulo primero --</option>
       </select>
       </div>
+      <div class="fg c6" id="fg-accion">
+      <label>Acción<span class="req">*</span></label>
+      <select id="f-accion" onchange="updateCausas()">
+      <option value="">-- Selecciona la descripción primero --</option>
+      </select>
+      </div>
       <div class="fg c6" id="fg-causa">
       <label>Causa / Motivo<span class="req">*</span></label>
       <select id="f-causa">
@@ -819,6 +825,23 @@ const MODULOS_POR_AREA = {
 
 // Motivos de una descripción: los configurados en la pestaña Configuración
 // (acciones[].causas) más los hardcodeados de siempre.
+// Las acciones configuradas para una descripcion (la pestana Configuracion las edita)
+function accionesFor(desc){
+  const cfg = EXTRAS_POR_DESCRIPCION[desc];
+  return (cfg && Array.isArray(cfg.acciones) ? cfg.acciones : [])
+    .map(a => a && a.label).filter(Boolean);
+}
+
+// Las causas de una accion concreta. Sin accion elegida, las de toda la descripcion.
+function causasDeAccion(desc, accion){
+  const cfg = EXTRAS_POR_DESCRIPCION[desc];
+  if(accion && cfg && Array.isArray(cfg.acciones)){
+    const a = cfg.acciones.find(x => x && x.label === accion);
+    if(a) return (a.causas || []).filter(Boolean);
+  }
+  return causasFor(desc);
+}
+
 function causasFor(desc){
   const out = [];
   const cfg = EXTRAS_POR_DESCRIPCION[desc];
@@ -1058,20 +1081,39 @@ function updateDescripciones(){
     sel.innerHTML = `<option value="${opts[0]}">${opts[0]}</option>`;
     sel.value = opts[0];
     document.getElementById('fg-desc').style.display = 'none';
-    updateCausas();
+    updateAcciones();
   } else {
     sel.innerHTML = opts.length
       ? '<option value="">-- Seleccionar --</option>' + opts.map(d=>`<option>${d}</option>`).join('')
       : '<option value="">-- Sin opciones para este módulo --</option>';
     document.getElementById('fg-desc').style.display = '';
   }
+  updateAcciones();
+}
+
+// Una sola accion se elige sola y no se muestra; sin acciones, el campo no aparece
+function updateAcciones(){
+  const desc = document.getElementById('f-desc').value;
+  const sel  = document.getElementById('f-accion');
+  const accs = accionesFor(desc);
+  if(accs.length > 1){
+    sel.innerHTML = '<option value="">-- Seleccionar --</option>' +
+      accs.map(a=>`<option>${esc(a)}</option>`).join('');
+    document.getElementById('fg-accion').style.display = '';
+  } else {
+    sel.innerHTML = accs.length ? `<option>${esc(accs[0])}</option>` : '<option value=""></option>';
+    sel.value = accs.length ? accs[0] : '';
+    document.getElementById('fg-accion').style.display = 'none';
+  }
+  updateCausas();
 }
 
 // La solicitud ya no pide campos extras (N° de viaje, documentos SAP, piscina,
 // lote…). De la descripción solo se deriva la lista de causas.
 function updateCausas(){
   const desc     = document.getElementById('f-desc').value;
-  const causas   = causasFor(desc);
+  const accion   = document.getElementById('f-accion').value;
+  const causas   = causasDeAccion(desc, accion);
   const selCausa = document.getElementById('f-causa');
   selCausa.innerHTML = causas.length
     ? '<option value="">-- Seleccionar causa --</option>' + causas.map(c=>`<option>${esc(c)}</option>`).join('')
@@ -1100,7 +1142,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
 });
 
 function clearForm(){
-  ['f-fecha','f-sucursal','f-area','f-modulo','f-solicitante','f-causa','f-fecha-res'].forEach(id=>{
+  ['f-fecha','f-sucursal','f-area','f-modulo','f-solicitante','f-accion','f-causa','f-fecha-res'].forEach(id=>{
     const el=document.getElementById(id); if(el) el.value='';
   });
   document.getElementById('f-fecha').value=today();
@@ -1114,6 +1156,7 @@ function clearForm(){
   const obs = document.getElementById('f-observaciones');
   if(obs) obs.value='';
   document.getElementById('fg-desc').style.display='';
+  document.getElementById('fg-accion').style.display='';
   document.getElementById('fg-causa').style.display='';
 }
 
@@ -1124,6 +1167,7 @@ const OBLIGATORIOS = [
   ['f-sucursal',      'Selecciona la sucursal'],
   ['f-solicitante',   'Escribe quién solicita el cambio'],
   ['f-desc',          'Selecciona la descripción del cambio'],
+  ['f-accion',        'Selecciona la acción'],
   ['f-causa',         'Selecciona la causa o motivo'],
   ['f-observaciones', 'Escribe las observaciones'],
 ];
@@ -1148,14 +1192,16 @@ function saveRecord(){
   const estado = 'Abierto';
   limpiarErrores();
   if(!fecha){ toast('Falta la fecha de reporte','err'); return; }
+  const accionSel = document.getElementById('f-accion').value;
   for(const [id, aviso] of OBLIGATORIOS){
     const el = document.getElementById(id);
     if((el?.value||'').trim()) continue;
-    // Si el módulo no tiene motivos configurados, el usuario no puede hacer nada desde aquí
-    const sinMotivos = id==='f-causa' && !causasFor(document.getElementById('f-desc').value).length;
-    toast(sinMotivos
-      ? 'Este módulo no tiene motivos configurados. Agrégalos en la pestaña Configuración.'
-      : aviso, 'err');
+    // Un campo escondido (una sola opcion, o ninguna configurada) no se exige
+    const fgOculto = el?.closest('.fg');
+    if(fgOculto && fgOculto.style.display === 'none') continue;
+    // Si esa accion no tiene causas configuradas, tampoco se exige la causa
+    if(id==='f-causa' && !causasDeAccion(desc, accionSel).length) continue;
+    toast(aviso, 'err');
     marcarError(id);
     return;
   }
@@ -1169,6 +1215,7 @@ function saveRecord(){
     area,
     modulo,
     descripcion: desc,
+    accion: accionSel,
     causa: document.getElementById('f-causa').value.trim(),
     solicitante: document.getElementById('f-solicitante').value.trim(),
     observaciones: (document.getElementById('f-observaciones')?.value||'').trim(),
@@ -1311,6 +1358,19 @@ function openEdit(id){
   updateModulos();
   document.getElementById('f-modulo').value = r.modulo||'';
   updateDescripciones();
+  const selD = document.getElementById('f-desc');
+  if(r.descripcion && Array.from(selD.options).some(o=>o.value===r.descripcion)){
+    selD.value = r.descripcion;
+    updateAcciones();
+  }
+  const selA = document.getElementById('f-accion');
+  if(r.accion){
+    if(!Array.from(selA.options).some(o=>o.value===r.accion)){
+      selA.insertAdjacentHTML('beforeend', `<option>${esc(r.accion)}</option>`);
+    }
+    selA.value = r.accion;
+    updateCausas();
+  }
   document.getElementById('f-sucursal').value  = r.sucursal||'';
   document.getElementById('f-solicitante').value = r.solicitante||'';
   const obsEl = document.getElementById('f-observaciones');
@@ -1384,6 +1444,7 @@ function openDetail(id){
     ${(r.modulo&&r.area)?`<div class="detail-row"><span class="detail-label">Módulo</span><span class="detail-value">${r.modulo}</span></div>`:''}
     <div class="detail-row"><span class="detail-label">Solicitado por</span><span class="detail-value">${r.solicitante||'–'}</span></div>
     <div class="detail-row"><span class="detail-label">Descripción</span><span class="detail-value">${descLabel(r)}</span></div>
+    ${r.accion?`<div class="detail-row"><span class="detail-label">Acción</span><span class="detail-value">${esc(r.accion)}</span></div>`:''}
     <div class="detail-row"><span class="detail-label">Causa / Motivo</span><span class="detail-value">${r.causa||'–'}</span></div>
     ${r.observaciones?`<div class="detail-row" style="flex-direction:column;align-items:flex-start;gap:4px">
       <span class="detail-label">Observaciones</span>
@@ -1469,10 +1530,13 @@ function switchModalToEdit(id){
         </select>
       </div>
       <div class="fg c6"><label>Módulo</label>
-        <select id="me-modulo" onchange="meUpdateCausas()"><option value="">-- Seleccionar --</option></select>
+        <select id="me-modulo" onchange="meUpdateAcciones()"><option value="">-- Seleccionar --</option></select>
       </div>
       <div class="fg c6"><label>Solicitado por</label>
         <input type="text" id="me-solicitante" value="${esc(r.solicitante||'')}" placeholder="Nombre de quien pide el cambio">
+      </div>
+      <div class="fg c6" id="me-fg-accion"><label>Acción</label>
+        <select id="me-accion" onchange="meUpdateCausas()"><option value="">-- Seleccionar --</option></select>
       </div>
       <div class="fg c6"><label>Causa / Motivo</label>
         <select id="me-causa"><option value="">-- Seleccionar --</option></select>
@@ -1492,7 +1556,7 @@ function switchModalToEdit(id){
   document.getElementById('me-area').value = r.area||'';
   meUpdateModulos();
   document.getElementById('me-modulo').value = r.modulo||'';
-  meUpdateCausas(r);
+  meUpdateAcciones(r);
   const ttlEd = document.getElementById('modal-title');
   if(ttlEd) ttlEd.textContent = `Editar registro #${id}`;
   // Footer — modo edición
@@ -1511,7 +1575,25 @@ function meUpdateModulos(){
   sel.innerHTML = opts.length
     ? '<option value="">-- Seleccionar --</option>'+opts.map(m=>`<option>${m}</option>`).join('')
     : '<option value="">-- Sin módulos --</option>';
-  meUpdateCausas();
+  meUpdateAcciones();
+}
+
+// Acciones del modulo elegido. Si el registro traia una que ya no esta
+// configurada, se conserva para no perderla al actualizar.
+function meUpdateAcciones(r){
+  const modulo = document.getElementById('me-modulo')?.value;
+  const sel    = document.getElementById('me-accion');
+  if(!sel) return;
+  const descs  = DESCRIPCIONES_POR_MODULO[modulo]||[];
+  const accs   = descs.length ? accionesFor(descs[0]) : [];
+  const actual = r ? (r.accion||'') : sel.value;
+  const lista  = (actual && accs.indexOf(actual)<0) ? accs.concat([actual]) : accs;
+  sel.innerHTML = '<option value="">-- Seleccionar --</option>' +
+    lista.map(a=>`<option${a===actual?' selected':''}>${esc(a)}</option>`).join('');
+  sel.value = actual || '';
+  const fg = document.getElementById('me-fg-accion');
+  if(fg) fg.style.display = lista.length ? '' : 'none';
+  meUpdateCausas(r);
 }
 
 // Llena el motivo del modal de edición con las causas del módulo elegido.
@@ -1521,7 +1603,8 @@ function meUpdateCausas(r){
   const sel    = document.getElementById('me-causa');
   if(!sel) return;
   const descs  = DESCRIPCIONES_POR_MODULO[modulo]||[];
-  const causas = descs.length ? causasFor(descs[0]) : [];
+  const accion = document.getElementById('me-accion')?.value || '';
+  const causas = descs.length ? causasDeAccion(descs[0], accion) : [];
   const actual = r ? (r.causa||'') : sel.value;
   const lista  = (actual && causas.indexOf(actual)<0) ? causas.concat([actual]) : causas;
   sel.innerHTML = '<option value="">-- Seleccionar --</option>' +
@@ -1549,6 +1632,7 @@ function saveModalEdit(id){
     fechaReporte,
     sucursal:document.getElementById('me-sucursal')?.value||old.sucursal,
     area, modulo, descripcion,
+    accion: document.getElementById('me-accion')?.value ?? old.accion,
     causa,
     solicitante:(document.getElementById('me-solicitante')?.value ?? old.solicitante ?? '').trim(),
     observaciones:(document.getElementById('me-observaciones')?.value ?? old.observaciones ?? '').trim(),
@@ -1992,10 +2076,11 @@ function renderDashboard(){
 function exportCSV(){
   const data = loadData();
   if(!data.length){ toast('Sin datos para exportar','err'); return; }
-  const headers = ['ID','Fecha Reporte','Sucursal','Área','Módulo','Descripción','Causa','Solicitado por','Observaciones','Estado','Fecha Resolución','Días Resolución'];
+  const headers = ['ID','Fecha Reporte','Sucursal','Área','Módulo','Descripción','Acción','Causa','Solicitado por','Observaciones','Estado','Fecha Resolución','Días Resolución'];
   const rows = data.map(r=>[
     r.id, r.fechaReporte, r.sucursal||'', r.area||'', r.modulo||'',
     `"${(r.descripcion||'').replace(/"/g,'""')}"`,
+    `"${(r.accion||'').replace(/"/g,'""')}"`,
     `"${(r.causa||'').replace(/"/g,'""')}"`,
     `"${(r.solicitante||'').replace(/"/g,'""')}"`,
     `"${(r.observaciones||'').replace(/"/g,'""').replace(/\r?\n/g,' ')}"`,

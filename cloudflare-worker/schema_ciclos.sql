@@ -2,23 +2,23 @@
 -- cualquier dashboard/proyecto via GET https://<tu-worker>.workers.dev/db/ciclos
 
 CREATE TABLE IF NOT EXISTS ciclos (
-  cycle_id       INTEGER PRIMARY KEY,
-  subsidiary_id  INTEGER,
-  subsidiary_code TEXT,
-  pool_name      TEXT,
-  cycle_number   INTEGER,
-  cycle_code     TEXT,
-  cycle_usage    TEXT,
-  date_sowing    TEXT,
-  pool_size      REAL,
-  estado         TEXT,
-  days_cycle     INTEGER,
-  days_dry       INTEGER,
-  days_production INTEGER,
-  start_date     TEXT,
-  harvest_date   TEXT,
-  updated_at     TEXT
+  id_ciclo        INTEGER PRIMARY KEY,
+  id_sucursal     INTEGER,
+  codigo_sucursal TEXT,
+  nombre_piscina  TEXT,
+  numero_ciclo    INTEGER,
+  codigo_ciclo    TEXT,
+  uso_ciclo       TEXT,
+  fecha_siembra   TEXT,
+  tamano_piscina  REAL,
+  estado          TEXT,
+  dias_ciclo      INTEGER,
+  dias_secos      INTEGER,
+  dias_produccion INTEGER,
+  fecha_inicio    TEXT,
+  fecha_cosecha   TEXT,
+  actualizado_en  TEXT
 );
 
-CREATE INDEX IF NOT EXISTS idx_ciclos_subsidiary ON ciclos(subsidiary_id);
-CREATE INDEX IF NOT EXISTS idx_ciclos_estado ON ciclos(estado);
+CREATE INDEX IF NOT EXISTS idx_ciclos_sucursal ON ciclos(id_sucursal);
+CREATE INDEX IF NOT EXISTS idx_ciclos_estado   ON ciclos(estado);

@@ -16,7 +16,3 @@ CREATE TABLE IF NOT EXISTS piscinas (
 
 CREATE INDEX IF NOT EXISTS idx_piscinas_sucursal ON piscinas(id_sucursal);
 CREATE INDEX IF NOT EXISTS idx_piscinas_codigo   ON piscinas(codigo_piscina);
-
--- Migración: agregar columna poligono si ya existe la tabla sin ella
--- Ejecutar una sola vez en D1 Studio:
---   ALTER TABLE piscinas ADD COLUMN poligono TEXT;

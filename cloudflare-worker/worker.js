@@ -2938,7 +2938,7 @@ async function refrescoPesado(env) {
 
 // â”€â”€ Control de Cambios â€“ D1 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-const CAMBIOS_COLS = ['id','fechaReporte','sucursal','area','modulo','descripcion','causa','solicitante','observaciones','estado','fechaResolucion','creadoEn']
+const CAMBIOS_COLS = ['id','fechaReporte','sucursal','area','modulo','descripcion','accion','causa','solicitante','observaciones','estado','fechaResolucion','creadoEn']
 // Ya no queda ninguna columna con JSON adentro: las filas pasan tal cual.
 const JSON_COLS    = new Set()
 
@@ -3156,11 +3156,11 @@ async function handleCambiosD1(request, url, env) {
         const row = recordToRow(r)
         return env.db.prepare(
           `INSERT OR REPLACE INTO cambios_registros
-           (id,fechaReporte,sucursal,area,modulo,descripcion,causa,solicitante,observaciones,estado,fechaResolucion,creadoEn)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`
+           (id,fechaReporte,sucursal,area,modulo,descripcion,accion,causa,solicitante,observaciones,estado,fechaResolucion,creadoEn)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`
         ).bind(
           row.id||null, row.fechaReporte||null, row.sucursal||null, row.area||null,
-          row.modulo||null, row.descripcion||null, row.causa||null,
+          row.modulo||null, row.descripcion||null, row.accion||null, row.causa||null,
           row.solicitante||null, row.observaciones||null, row.estado||'Abierto',
           row.fechaResolucion||null, row.creadoEn||null
         )

@@ -8,6 +8,3 @@ CREATE TABLE IF NOT EXISTS centro_costo (
   orden_control     TEXT,
   actualizado_en    TEXT
 );
-
--- Agrega la columna si la tabla ya existia sin ella (no falla si ya existe).
-ALTER TABLE centro_costo ADD COLUMN orden_control TEXT;

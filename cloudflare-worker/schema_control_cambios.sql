@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS cambios_registros (
   area            TEXT,
   modulo          TEXT,
   descripcion     TEXT,
+  accion          TEXT,
   causa           TEXT,
   solicitante     TEXT,
   observaciones   TEXT,
@@ -24,6 +25,8 @@ CREATE TABLE IF NOT EXISTS cambios_registros (
 --   06-dic-2026  CREATE cambios_config y cambios_usuarios, que faltaban en D1
 --                (sin ellas, Configuracion y Usuarios no guardaban nada)
 --   06-dic-2026  cambios_usuarios: + pass_hash, pass_sal (login contra el worker)
+--   07-dic-2026  ALTER TABLE cambios_registros ADD COLUMN accion TEXT
+--                (la solicitud vuelve a pedir la accion; antes solo quedaban sus causas)
 -- Todos estos cambios ya estan aplicados en produccion. Respaldo de los 97 registros con
 -- sus columnas viejas: cloudflare-worker/respaldos/cambios_registros_2026-12-06.json
 
