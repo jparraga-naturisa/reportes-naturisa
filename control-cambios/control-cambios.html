@@ -523,6 +523,7 @@ tbody tr:last-child td{border-bottom:none}
       <select id="f-causa">
       <option value="">-- Selecciona la descripción primero --</option>
       </select>
+      <input type="text" id="f-causa-txt" style="display:none" placeholder="Escribe el motivo">
       </div>
       <div class="fg c12">
       <label>Observaciones<span class="req">*</span></label>
@@ -1115,12 +1116,23 @@ function updateCausas(){
   const accion   = document.getElementById('f-accion').value;
   const causas   = causasDeAccion(desc, accion);
   const selCausa = document.getElementById('f-causa');
+  const txtCausa = document.getElementById('f-causa-txt');
   selCausa.innerHTML = causas.length
     ? '<option value="">-- Seleccionar causa --</option>' + causas.map(c=>`<option>${esc(c)}</option>`).join('')
     : '<option value=""></option>';
   selCausa.value = '';
-  // Una accion sin causas configuradas no muestra el campo: no hay nada que elegir
-  document.getElementById('fg-causa').style.display = causas.length ? '' : 'none';
+  // Si la accion no tiene causas configuradas, el motivo se escribe a mano
+  selCausa.style.display = causas.length ? '' : 'none';
+  txtCausa.style.display = causas.length ? 'none' : '';
+  if(causas.length) txtCausa.value = '';
+  document.getElementById('fg-causa').style.display = '';
+}
+
+// El motivo sale del desplegable o del campo de texto, segun cual este a la vista
+function causaElegida(){
+  const sel = document.getElementById('f-causa');
+  const txt = document.getElementById('f-causa-txt');
+  return (txt.style.display === 'none' ? sel.value : txt.value).trim();
 }
 
 function initForm(){
@@ -1144,7 +1156,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
 });
 
 function clearForm(){
-  ['f-fecha','f-sucursal','f-area','f-modulo','f-solicitante','f-accion','f-causa','f-fecha-res'].forEach(id=>{
+  ['f-fecha','f-sucursal','f-area','f-modulo','f-solicitante','f-accion','f-causa','f-causa-txt','f-fecha-res'].forEach(id=>{
     const el=document.getElementById(id); if(el) el.value='';
   });
   document.getElementById('f-fecha').value=today();
@@ -1170,7 +1182,7 @@ const OBLIGATORIOS = [
   ['f-solicitante',   'Escribe quién solicita el cambio'],
   ['f-desc',          'Selecciona la descripción del cambio'],
   ['f-accion',        'Selecciona la acción'],
-  ['f-causa',         'Selecciona la causa o motivo'],
+  ['f-causa',         'Indica la causa o motivo'],
   ['f-observaciones', 'Escribe las observaciones'],
 ];
 
@@ -1201,8 +1213,8 @@ function saveRecord(){
     // Un campo escondido (una sola opcion, o ninguna configurada) no se exige
     const fgOculto = el?.closest('.fg');
     if(fgOculto && fgOculto.style.display === 'none') continue;
-    // Si esa accion no tiene causas configuradas, tampoco se exige la causa
-    if(id==='f-causa' && !causasDeAccion(desc, accionSel).length) continue;
+    // El motivo puede venir del desplegable o del campo de texto
+    if(id==='f-causa' && causaElegida()) continue;
     toast(aviso, 'err');
     marcarError(id);
     return;
@@ -1218,7 +1230,7 @@ function saveRecord(){
     modulo,
     descripcion: desc,
     accion: accionSel,
-    causa: document.getElementById('f-causa').value.trim(),
+    causa: causaElegida(),
     solicitante: document.getElementById('f-solicitante').value.trim(),
     observaciones: (document.getElementById('f-observaciones')?.value||'').trim(),
     estado,
@@ -1382,7 +1394,10 @@ function openEdit(id){
   // en la lista, se agrega para no perderla al actualizar.
   if(r.causa){
     const selC = document.getElementById('f-causa');
-    if(selC){
+    const txtC = document.getElementById('f-causa-txt');
+    if(txtC && txtC.style.display !== 'none'){
+      txtC.value = r.causa;
+    } else if(selC){
       if(!Array.from(selC.options).some(o=>o.value===r.causa)){
         selC.insertAdjacentHTML('beforeend', `<option>${esc(r.causa)}</option>`);
       }
@@ -1542,6 +1557,7 @@ function switchModalToEdit(id){
       </div>
       <div class="fg c6" id="me-fg-causa"><label>Causa / Motivo</label>
         <select id="me-causa"><option value="">-- Seleccionar --</option></select>
+        <input type="text" id="me-causa-txt" style="display:none" placeholder="Escribe el motivo">
       </div>
       <div class="fg c12"><label>Observaciones</label>
         <textarea id="me-observaciones" rows="3" placeholder="Detalle adicional de la solicitud">${esc(r.observaciones||'')}</textarea>
@@ -1612,8 +1628,15 @@ function meUpdateCausas(r){
   sel.innerHTML = '<option value="">-- Seleccionar --</option>' +
     lista.map(c=>`<option${c===actual?' selected':''}>${esc(c)}</option>`).join('');
   sel.value = actual || '';
+  // Sin causas configuradas, el motivo se escribe a mano
+  const txt = document.getElementById('me-causa-txt');
+  if(txt){
+    sel.style.display = lista.length ? '' : 'none';
+    txt.style.display = lista.length ? 'none' : '';
+    txt.value = lista.length ? '' : actual;
+  }
   const fgC = document.getElementById('me-fg-causa');
-  if(fgC) fgC.style.display = lista.length ? '' : 'none';
+  if(fgC) fgC.style.display = '';
 }
 
 function saveModalEdit(id){
@@ -1625,7 +1648,10 @@ function saveModalEdit(id){
   const modulo = document.getElementById('me-modulo')?.value||old.modulo;
   const descs = DESCRIPCIONES_POR_MODULO[modulo]||[];
   const descripcion = descs[0]||old.descripcion;
-  const causa = document.getElementById('me-causa')?.value || old.causa;
+  const txtCausa = document.getElementById('me-causa-txt');
+  const causa = (txtCausa && txtCausa.style.display !== 'none'
+    ? txtCausa.value.trim()
+    : document.getElementById('me-causa')?.value) || old.causa;
   const nuevoEstado = document.getElementById('me-estado')?.value||old.estado;
   const fechaReporte = document.getElementById('me-fecha-reporte')?.value||old.fechaReporte;
   const fechaResolucionInput = document.getElementById('me-fecha-resolucion')?.value;
