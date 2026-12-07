@@ -342,7 +342,6 @@ tbody tr:last-child td{border-bottom:none}
     <nav class="nav-tabs">
       <div class="tab active" onclick="showTab('dashboard')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg> Dashboard</div>
       <div class="tab" onclick="showTab('historial')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg> Historial</div>
-      <div class="tab" id="tab-btn-usuarios" style="display:none" onclick="showTab('usuarios')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg> Usuarios</div>
       <div class="tab" id="tab-btn-config" style="display:none" onclick="showTab('config')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg> Configuración</div>
     </nav>
     <div class="nav-right">
@@ -356,6 +355,7 @@ tbody tr:last-child td{border-bottom:none}
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
         <div class="nav-menu" id="nav-menu">
           <div class="nav-menu-rol" id="nav-menu-rol">Usuario</div>
+          <button onclick="openClaveModal()">Cambiar contraseña</button>
           <button onclick="doLogout()">Cerrar sesión</button>
         </div>
       </div>
@@ -467,8 +467,10 @@ tbody tr:last-child td{border-bottom:none}
       <option value="AM">AM - Matriz AM</option>
       <option value="AP">AP - Acopio Pesjoya</option>
       <option value="AR">AR - Acopio Río Nilo</option>
+      <option value="BF">BF - Biofina</option>
       <option value="BO">BO - Bonanza</option>
       <option value="BR">BR - Biorey</option>
+      <option value="BS">BS - Biosuper</option>
       <option value="CA">CA - Camaron</option>
       <option value="CO">CO - Coaque</option>
       <option value="CR">CR - Camino Real</option>
@@ -478,6 +480,7 @@ tbody tr:last-child td{border-bottom:none}
       <option value="GR">GR - Granmar</option>
       <option value="IN">IN - Inducam</option>
       <option value="JO">JO - Josefina</option>
+      <option value="JU">JU - Juananu</option>
       <option value="KA">KA - Kamaclusa</option>
       <option value="LA">LA - Lanconor</option>
       <option value="LG">LG - Los Gelices</option>
@@ -559,13 +562,14 @@ tbody tr:last-child td{border-bottom:none}
           <option value="">— Todas las sucursales —</option>
           <option value="A1">A1 - Acualit 1</option><option value="A2">A2 - Acualit 2</option>
           <option value="AM">AM - Matriz AM</option><option value="AP">AP - Acopio Pesjoya</option>
-          <option value="AR">AR - Acopio Río Nilo</option><option value="BO">BO - Bonanza</option>
-          <option value="BR">BR - Biorey</option><option value="CA">CA - Camaron</option>
+          <option value="AR">AR - Acopio Río Nilo</option><option value="BF">BF - Biofina</option>
+          <option value="BO">BO - Bonanza</option><option value="BR">BR - Biorey</option>
+          <option value="BS">BS - Biosuper</option><option value="CA">CA - Camaron</option>
           <option value="CO">CO - Coaque</option><option value="CR">CR - Camino Real</option>
           <option value="ES">ES - Esteromar</option><option value="FI">FI - Fincacua</option>
           <option value="GO">GO - Golfomar</option><option value="GR">GR - Granmar</option>
           <option value="IN">IN - Inducam</option><option value="JO">JO - Josefina</option>
-          <option value="KA">KA - Kamaclusa</option><option value="LA">LA - Lanconor</option>
+          <option value="JU">JU - Juananu</option><option value="KA">KA - Kamaclusa</option><option value="LA">LA - Lanconor</option>
           <option value="LG">LG - Los Gelices</option><option value="MA">MA - Maricultura</option>
           <option value="MG">MG - Margolfo</option><option value="MH">MH - Marchena</option>
           <option value="NA">NA - Naturisa</option><option value="NM">NM - Matriz NM</option>
@@ -623,22 +627,34 @@ tbody tr:last-child td{border-bottom:none}
   </div>
 
   <!-- ── TAB: Usuarios (solo admin) ── -->
-  <div id="tab-usuarios" style="display:none">
-    <div class="table-wrap">
-      <div class="table-toolbar" style="padding:14px 18px">
-        <span style="font-size:15px;font-weight:700">Usuarios</span>
-        <button class="btn btn-primary" onclick="openUsuarioModal()" style="margin-left:auto;padding:7px 16px;font-size:13px">+ Nuevo Usuario</button>
-      </div>
-      <div style="overflow-x:auto">
-        <table><thead><tr>
-          <th>Usuario</th><th>Rol</th><th>Acciones</th>
-        </tr></thead>
-        <tbody id="tbl-usuarios"></tbody></table>
-      </div>
-    </div>
-  </div>
 
   </main>
+</div>
+
+<!-- ── Modal Cambiar contraseña ── -->
+<div id="modal-clave" class="reg-overlay">
+  <div class="reg-modal" style="max-width:420px">
+    <div class="reg-head">
+      <div><div class="reg-title">Cambiar contraseña</div></div>
+      <button class="reg-close" onclick="closeClaveModal()" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="reg-body">
+      <div class="reg-grid">
+        <div class="fg c12"><label>Contraseña actual</label>
+          <input type="password" id="clave-actual" autocomplete="current-password"></div>
+        <div class="fg c12"><label>Nueva contraseña</label>
+          <input type="password" id="clave-nueva" autocomplete="new-password" placeholder="Al menos 8 caracteres"></div>
+        <div class="fg c12"><label>Repite la nueva</label>
+          <input type="password" id="clave-repite" autocomplete="new-password"
+                 onkeydown="if(event.key==='Enter')guardarClave()"></div>
+      </div>
+      <div id="clave-error" style="color:var(--danger);font-size:12.5px;margin-top:10px;min-height:16px"></div>
+    </div>
+    <div class="reg-foot">
+      <button class="btn btn-secondary" onclick="closeClaveModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarClave()">Guardar</button>
+    </div>
+  </div>
 </div>
 
 <!-- ── Modal Detalle ── -->
@@ -665,13 +681,17 @@ tbody tr:last-child td{border-bottom:none}
 // ══════════════════════════════════════════════════════
 //  DATA LAYER  (Cloudflare D1 via Worker)
 // ══════════════════════════════════════════════════════
-const API = 'https://naturisa-proxy.parragajonathan965.workers.dev';
+// En local el servidor de comun/server.py hace de proxy al worker, asi no hay
+// CORS de por medio y la sesion viaja igual que en produccion.
+const API = ['localhost','127.0.0.1'].includes(location.hostname)
+  ? ''
+  : 'https://naturisa-proxy.parragajonathan965.workers.dev';
 let RECORDS = [];
 
 async function fetchAllRecords(){
   let data = null;
   try {
-    const r = await fetch(API + '/d1/cambios');
+    const r = await api('/d1/cambios');
     if(r.ok) data = await r.json().catch(()=>null);
   } catch(e){}
   RECORDS = Array.isArray(data) ? data : [];
@@ -681,7 +701,7 @@ function loadData(){ return RECORDS; }
 
 function saveData(d){
   RECORDS = d;
-  fetch(API + '/d1/cambios', {
+  api('/d1/cambios', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(d)
@@ -704,7 +724,7 @@ function daysOpen(r){
   return daysBetween(r.fechaReporte, today());
 }
 function fmtDate(d){ if(!d) return '–'; const [y,m,dd]=d.split('-'); return `${dd}/${m}/${y}`; }
-const SUCURSALES={'A1':'Acualit 1','A2':'Acualit 2','AM':'Matriz AM','AP':'Acopio Pesjoya','AR':'Acopio Río Nilo','BO':'Bonanza','BR':'Biorey','CA':'Camaron','CO':'Coaque','CR':'Camino Real','ES':'Esteromar','FI':'Fincacua','GO':'Golfomar','GR':'Granmar','IN':'Inducam','JO':'Josefina','KA':'Kamaclusa','LA':'Lanconor','LG':'Los Gelices','MA':'Maricultura','MG':'Margolfo','MH':'Marchena','NA':'Naturisa','NM':'Matriz NM','PE':'Pesjoya','RM':'Matriz RM','RN':'Rio Nilo','RO':'Roblemar','SC':'Solcamaron'};
+const SUCURSALES={'A1':'Acualit 1','A2':'Acualit 2','AM':'Matriz AM','AP':'Acopio Pesjoya','AR':'Acopio Río Nilo','BF':'Biofina','BO':'Bonanza','BR':'Biorey','BS':'Biosuper','CA':'Camaron','CO':'Coaque','CR':'Camino Real','ES':'Esteromar','FI':'Fincacua','GO':'Golfomar','GR':'Granmar','IN':'Inducam','JO':'Josefina','JU':'Juananu','KA':'Kamaclusa','LA':'Lanconor','LG':'Los Gelices','MA':'Maricultura','MG':'Margolfo','MH':'Marchena','NA':'Naturisa','NM':'Matriz NM','PE':'Pesjoya','RM':'Matriz RM','RN':'Rio Nilo','RO':'Roblemar','SC':'Solcamaron'};
 function fmtSuc(s){ return s ? (SUCURSALES[s]||s) : '–'; }
 // En la base los estados se siguen llamando como siempre; en pantalla se leen distinto
 const ESTADOS = [
@@ -778,7 +798,7 @@ function toast(msg, type='ok'){
 // ══════════════════════════════════════════════════════
 //  TABS
 // ══════════════════════════════════════════════════════
-const TABS=['dashboard','historial','usuarios','config'];
+const TABS=['dashboard','historial','config'];
 function showTab(name){
   TABS.forEach(t=>{
     const el=document.getElementById('tab-'+t);
@@ -985,7 +1005,7 @@ function applyConfig(){
 
 async function loadConfig(){
   try {
-    const r = await fetch(API + '/d1/cambios-config');
+    const r = await api('/d1/cambios-config');
     if(r.ok){
       const data = await r.json().catch(()=>null);
       if(data && data.modulos && data.modConfig){ CONFIG = data; applyConfig(); return; }
@@ -1006,7 +1026,7 @@ async function loadConfig(){
 
 async function saveConfig(){
   try {
-    const r = await fetch(API+'/d1/cambios-config',{
+    const r = await api('/d1/cambios-config',{
       method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(CONFIG)
     });
     if(!r.ok) throw new Error('HTTP '+r.status);
@@ -1995,60 +2015,97 @@ function exportCSV(){
 //  INIT
 // ══════════════════════════════════════════════════════
 // ══════════════════════════════════════════════════════
-//  USUARIOS DEL SISTEMA
-//  Para agregar o cambiar contraseñas: edita USUARIOS y sube a GitHub.
-//  Así todos los equipos reciben los cambios automáticamente.
+//  ACCESO
+//  El usuario y la contraseña viven en D1: la clave se guarda hasheada y el
+//  worker es quien la valida. El navegador solo recibe una sesión firmada.
 // ══════════════════════════════════════════════════════
-const USUARIOS = [
-  { id:1, username:'jparraga', password:'Naturisa2025', role:'admin' },
-  { id:2, username:'jcorozo', password:'Naturisa2025', role:'admin' },
-  // Agrega más usuarios debajo de esta línea:
-  // { id:3, username:'maria',   password:'maria2026',   role:'user' },
-];
-
 const SES_KEY = 'naturisa_session_v1';
-function getSession(){ try{ return JSON.parse(sessionStorage.getItem(SES_KEY)||'null'); }catch(e){ return null; } }
+function getSession(){
+  try{
+    const s = JSON.parse(sessionStorage.getItem(SES_KEY)||'null');
+    if(!s || !s.token || !s.exp || s.exp < Date.now()) return null;
+    return s;
+  }catch(e){ return null; }
+}
 function setSession(s){ sessionStorage.setItem(SES_KEY, JSON.stringify(s)); }
 function clearSession(){ sessionStorage.removeItem(SES_KEY); }
 
-async function loadUsuarios(){
-  try{
-    const r = await fetch(API+'/d1/cambios-usuarios');
-    if(r.ok){
-      const d = await r.json().catch(()=>null);
-      if(Array.isArray(d) && d.length){
-        USUARIOS.length=0;
-        d.forEach(u=>USUARIOS.push(u));
-        return;
-      }
-    }
-  }catch(e){}
-  // Si no hay datos en D1, sincronizar los hardcoded
-  await saveUsuarios();
+// Toda llamada al worker lleva la sesion firmada. Si el worker la rechaza,
+// se vuelve al login en lugar de fallar en silencio.
+async function api(ruta, opciones){
+  const s = getSession();
+  const o = Object.assign({}, opciones||{});
+  o.headers = Object.assign({}, o.headers||{}, s ? { Authorization: 'Bearer '+s.token } : {});
+  const r = await fetch(API + ruta, o);
+  if(r.status === 401){ sesionVencida(); throw new Error('sesion no valida'); }
+  return r;
 }
 
-async function saveUsuarios(){
-  await fetch(API+'/d1/cambios-usuarios',{
-    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(USUARIOS)
-  }).catch(()=>{});
+let _avisoSesion = false;
+function sesionVencida(){
+  clearSession();
+  if(_avisoSesion) return;
+  _avisoSesion = true;
+  doLogout();
+  const err = document.getElementById('login-error');
+  if(err) err.textContent = 'Tu sesión expiró. Vuelve a entrar.';
+  setTimeout(()=>{ _avisoSesion = false; }, 1000);
 }
 
-function doLogin(){
+async function doLogin(){
   const username = document.getElementById('login-user').value.trim();
   const password = document.getElementById('login-pass').value;
   const errEl    = document.getElementById('login-error');
+  const btn      = document.querySelector('.btn-login');
   errEl.textContent = '';
   if(!username||!password){ errEl.textContent='Completa usuario y contraseña.'; return; }
-  const user = USUARIOS.find(u => u.username.toLowerCase()===username.toLowerCase() && u.password===password);
-  if(!user){
-    const existe = USUARIOS.find(u=>u.username.toLowerCase()===username.toLowerCase());
-    errEl.textContent = existe ? 'Contraseña incorrecta.' : 'Usuario no encontrado.';
-    return;
+  if(btn){ btn.disabled = true; btn.textContent = 'Entrando…'; }
+  try{
+    const r = await fetch(API+'/d1/cambios/login',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ username, password })
+    });
+    const d = await r.json().catch(()=>({}));
+    if(!r.ok){ errEl.textContent = d.error || 'No se pudo entrar.'; return; }
+    setSession({ token:d.token, username:d.username, role:d.role, exp:d.exp });
+    document.getElementById('login-user').value='';
+    document.getElementById('login-pass').value='';
+    await showApp();
+  }catch(e){
+    errEl.textContent = 'No se pudo conectar con el servidor.';
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = 'Ingresar'; }
   }
-  setSession({id:user.id, username:user.username, role:user.role});
-  document.getElementById('login-user').value='';
-  document.getElementById('login-pass').value='';
-  showApp();
+}
+
+// ── Cambio de contraseña ──
+function openClaveModal(){
+  document.getElementById('clave-error').textContent = '';
+  ['clave-actual','clave-nueva','clave-repite'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('modal-clave').style.display='flex';
+  document.getElementById('clave-actual').focus();
+}
+function closeClaveModal(){ document.getElementById('modal-clave').style.display='none'; }
+
+async function guardarClave(){
+  const actual = document.getElementById('clave-actual').value;
+  const nueva  = document.getElementById('clave-nueva').value;
+  const repite = document.getElementById('clave-repite').value;
+  const errEl  = document.getElementById('clave-error');
+  errEl.textContent = '';
+  if(!actual || !nueva){ errEl.textContent = 'Completa los tres campos.'; return; }
+  if(nueva.length < 8){ errEl.textContent = 'La nueva necesita al menos 8 caracteres.'; return; }
+  if(nueva !== repite){ errEl.textContent = 'Las dos contraseñas nuevas no coinciden.'; return; }
+  try{
+    const r = await api('/d1/cambios/clave',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ actual, nueva })
+    });
+    const d = await r.json().catch(()=>({}));
+    if(!r.ok){ errEl.textContent = d.error || 'No se pudo cambiar.'; return; }
+    closeClaveModal();
+    toast('Contraseña actualizada','ok');
+  }catch(e){ errEl.textContent = 'No se pudo conectar con el servidor.'; }
 }
 
 function doLogout(){
@@ -2056,11 +2113,10 @@ function doLogout(){
   document.getElementById('login-screen').style.display='flex';
   document.getElementById('app-shell').style.display='none';
   document.getElementById('hdr-user').style.display='none';
-  document.getElementById('tab-btn-usuarios').style.display='none';
   document.getElementById('tab-btn-config').style.display='none';
 }
 
-function showApp(){
+async function showApp(){
   const s = getSession();
   if(!s) return;
   document.getElementById('login-screen').style.display='none';
@@ -2072,98 +2128,28 @@ function showApp(){
   const rol = document.getElementById('nav-menu-rol');
   if(rol) rol.textContent = s.role==='admin' ? 'Administrador' : 'Usuario';
   // Tabs solo admin
-  document.getElementById('tab-btn-usuarios').style.display = s.role==='admin'?'flex':'none';
   document.getElementById('tab-btn-config').style.display   = s.role==='admin'?'flex':'none';
   showTab('dashboard');
-}
-
-// ── Gestión de usuarios (admin) ──
-let _editUserId = null;
-
-function openUsuarioModal(id){
-  _editUserId = id||null;
-  const u = id ? USUARIOS.find(x=>x.id===id) : null;
-  document.getElementById('modal-usuario-title').textContent = u ? 'Editar Usuario' : 'Nuevo Usuario';
-  document.getElementById('uf-username').value = u?.username||'';
-  document.getElementById('uf-password').value = '';
-  document.getElementById('uf-role').value = u?.role||'user';
-  document.getElementById('modal-usuario').style.display='flex';
-  document.body.style.overflow='hidden';
-}
-
-function closeUsuarioModal(){
-  document.getElementById('modal-usuario').style.display='none';
-  document.body.style.overflow='';
-  _editUserId=null;
-}
-
-async function saveUsuarioModal(){
-  const username = document.getElementById('uf-username').value.trim();
-  const password = document.getElementById('uf-password').value;
-  const role     = document.getElementById('uf-role').value;
-  if(!username){ toast('El usuario es requerido','err'); return; }
-  if(_editUserId){
-    const idx = USUARIOS.findIndex(u=>u.id===_editUserId);
-    if(idx<0) return;
-    USUARIOS[idx].username = username;
-    USUARIOS[idx].role = role;
-    if(password) USUARIOS[idx].password = password;
-  } else {
-    if(USUARIOS.find(u=>u.username.toLowerCase()===username.toLowerCase())){
-      toast('Ya existe un usuario con ese nombre','err'); return;
-    }
-    const newId = Math.max(0,...USUARIOS.map(u=>u.id))+1;
-    USUARIOS.push({id:newId, username, password, role});
-  }
-  await saveUsuarios();
-  closeUsuarioModal();
-  renderUsuarios();
-  toast('Usuario guardado','ok');
-}
-
-async function deleteUsuario(id){
-  const s = getSession();
-  if(s?.id===id){ toast('No puedes eliminar tu propio usuario','err'); return; }
-  if(!confirm('¿Eliminar este usuario?')) return;
-  const idx = USUARIOS.findIndex(u=>u.id===id);
-  if(idx<0) return;
-  USUARIOS.splice(idx,1);
-  await saveUsuarios();
-  renderUsuarios();
-  toast('Usuario eliminado','ok');
-}
-
-function renderUsuarios(){
-  const s = getSession();
-  const tbody = document.getElementById('tbl-usuarios');
-  if(!tbody) return;
-  tbody.innerHTML = USUARIOS.map(u=>`<tr>
-    <td>
-      <div style="font-weight:600;font-size:13px">${u.username}${u.id===s?.id?' <span style="font-size:10px;color:var(--muted)">(tú)</span>':''}</div>
-    </td>
-    <td><span class="${u.role==='admin'?'role-badge-admin':'role-badge-user'}">${u.role==='admin'?'Administrador':'Usuario'}</span></td>
-    <td>
-      <div style="display:flex;gap:6px">
-        <button onclick="openUsuarioModal(${u.id})" style="padding:4px 12px;border:1px solid var(--border);border-radius:6px;background:var(--card);font-size:12px;font-weight:600;cursor:pointer;color:var(--text)">Editar</button>
-        ${u.id!==s?.id?`<button onclick="deleteUsuario(${u.id})" style="padding:4px 8px;border:1px solid #fecdd3;border-radius:6px;background:#fff1f2;font-size:12px;cursor:pointer;color:#be123c">✕</button>`:''}
-      </div>
-    </td>
-  </tr>`).join('');
+  // Los datos del worker piden la sesion, asi que se traen una vez adentro
+  try{
+    await fetchAllRecords();
+    await loadConfig();
+  }catch(e){ return; }
+  renderDashboard();
+  renderHistorial();
 }
 
 // ── Tabs: integrar con auth ──
 const _origShowTab = showTab;
 showTab = function(name){
   const s = getSession();
-  if((name==='usuarios'||name==='config') && s?.role!=='admin') return;
+  if(name==='config' && s?.role!=='admin') return;
   _origShowTab(name);
-  const TABS_ALL=['dashboard','historial','usuarios','config'];
   document.querySelectorAll('.tab').forEach(el=>{
     const onclick = el.getAttribute('onclick')||'';
     const m = onclick.match(/showTab\('(\w+)'\)/);
     if(m) el.classList.toggle('active', m[1]===name);
   });
-  if(name==='usuarios') renderUsuarios();
 };
 
 function toggleUserMenu(ev){
@@ -2196,44 +2182,10 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   const _fechaLarga = _hoy.toLocaleDateString('es-EC',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   document.getElementById('hdr-date').textContent = _fechaLarga;
   initForm();
-  await fetchAllRecords();
-  await loadConfig();
-  await loadUsuarios();
-  const s = getSession();
-  if(s){ showApp(); }
+  // Los datos piden sesion, asi que se cargan al entrar (showApp)
+  if(getSession()) await showApp();
 });
 </script>
 
-<!-- ── Modal Usuario ── -->
-<div id="modal-usuario" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2000;align-items:center;justify-content:center">
-  <div style="background:var(--card);border-radius:12px;width:100%;max-width:420px;padding:28px;position:relative;margin:20px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
-      <div style="font-size:16px;font-weight:700" id="modal-usuario-title">Nuevo Usuario</div>
-      <button onclick="closeUsuarioModal()" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted)">×</button>
-    </div>
-    <div class="form-grid" style="grid-template-columns:1fr">
-      <div class="fg">
-        <label>Usuario</label>
-        <input type="text" id="uf-username" placeholder="nombre de usuario" autocomplete="off">
-      </div>
-      <div class="fg">
-        <label>Contraseña</label>
-        <input type="password" id="uf-password" placeholder="contraseña" autocomplete="new-password">
-        <span style="font-size:11px;color:var(--muted);margin-top:3px;display:block">Al editar, dejar vacío para no cambiar la contraseña.</span>
-      </div>
-      <div class="fg">
-        <label>Rol</label>
-        <select id="uf-role">
-          <option value="user">Usuario</option>
-          <option value="admin">Administrador</option>
-        </select>
-      </div>
-    </div>
-    <div style="display:flex;gap:10px;margin-top:20px;justify-content:flex-end">
-      <button class="btn btn-secondary" onclick="closeUsuarioModal()">Cancelar</button>
-      <button class="btn btn-primary" onclick="saveUsuarioModal()">Guardar</button>
-    </div>
-  </div>
-</div>
 </body>
 </html>

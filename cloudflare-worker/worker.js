@@ -3016,8 +3016,96 @@ async function sendCambioEmail(env, { record, solicitanteEmail, destinatarios })
   console.log('[email] status:', resendRes.status, 'to:', to, 'body:', JSON.stringify(resendJson))
 }
 
+// ── Control de Cambios: contrasenas y sesion ──────────────────────────────
+// La clave no viaja al navegador ni se guarda en claro: se compara contra un
+// hash PBKDF2 y el navegador solo recibe una sesion firmada (HMAC), igual que
+// en Control de Usuarios.
+const CAMBIOS_SESION_HORAS = 12
+const CAMBIOS_PBKDF2_VUELTAS = 100000   // tope que admite Workers: mas vueltas da NotSupportedError
+
+async function cambiosHashClave(clave, salBytes) {
+  const sal  = salBytes || crypto.getRandomValues(new Uint8Array(16))
+  const base = await crypto.subtle.importKey('raw', _enc.encode(clave), 'PBKDF2', false, ['deriveBits'])
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: sal, iterations: CAMBIOS_PBKDF2_VUELTAS, hash: 'SHA-256' }, base, 256)
+  return { hash: b64urlBytes(new Uint8Array(bits)), sal: b64urlBytes(sal) }
+}
+
+async function cambiosClaveCoincide(clave, hashGuardado, salGuardada) {
+  if (!clave || !hashGuardado || !salGuardada) return false
+  let hash
+  try { hash = (await cambiosHashClave(clave, deB64urlBytes(salGuardada))).hash } catch { return false }
+  if (hash.length !== hashGuardado.length) return false
+  let dif = 0   // comparacion de tiempo constante
+  for (let i = 0; i < hash.length; i++) dif |= hash.charCodeAt(i) ^ hashGuardado.charCodeAt(i)
+  return dif === 0
+}
+
+async function sesionCambios(request, env) {
+  const h = request.headers.get('Authorization') || ''
+  const [p, f] = (h.startsWith('Bearer ') ? h.slice(7) : '').split('.')
+  if (!p || !f) return null
+  let ok = false
+  try { ok = await crypto.subtle.verify('HMAC', await llaveSesionUsuarios(env), deB64urlBytes(f), _enc.encode(p)) } catch { return null }
+  if (!ok) return null
+  let s
+  try { s = JSON.parse(new TextDecoder().decode(deB64urlBytes(p))) } catch { return null }
+  if (s.app !== 'cambios' || !s.exp || s.exp < Date.now()) return null
+  // El usuario se vuelve a leer en cada request: borrarlo de la tabla corta el acceso enseguida
+  const row = await env.db.prepare('SELECT id,username,role FROM cambios_usuarios WHERE username=?').bind(s.u).first()
+  return row ? { id: row.id, username: row.username, role: row.role } : null
+}
+
 async function handleCambiosD1(request, url, env) {
   const path = url.pathname
+
+  // ── /d1/cambios/login ─────────────────────────────────────────────────────
+  if (path === '/d1/cambios/login' && request.method === 'POST') {
+    const malas = '{"error":"Usuario o contrasena incorrectos."}'   // mismo texto siempre: no se delata que usuarios existen
+    const { username, password } = await request.json().catch(() => ({}))
+    const u = String(username || '').trim().toLowerCase()
+    if (!u || !password) return corsResponse(malas, 401, request)
+    const row = await env.db.prepare(
+      'SELECT id,username,password,pass_hash,pass_sal,role FROM cambios_usuarios WHERE lower(username)=?'
+    ).bind(u).first()
+    if (!row) return corsResponse(malas, 401, request)
+    let ok = await cambiosClaveCoincide(password, row.pass_hash, row.pass_sal)
+    if (!ok && row.password && row.password === password) {
+      // Clave vieja guardada en claro: se acepta esta vez y queda hasheada
+      const { hash, sal } = await cambiosHashClave(password)
+      // password queda en blanco, no en NULL: la columna es NOT NULL en D1
+      await env.db.prepare("UPDATE cambios_usuarios SET pass_hash=?, pass_sal=?, password='' WHERE id=?")
+        .bind(hash, sal, row.id).run()
+      ok = true
+    }
+    if (!ok) return corsResponse(malas, 401, request)
+    const exp = Date.now() + CAMBIOS_SESION_HORAS * 3600 * 1000
+    const token = await crearSesionUsuarios(env, { app: 'cambios', u: row.username, id: row.id, exp })
+    return corsResponse(JSON.stringify({ token, username: row.username, role: row.role, exp }), 200, request)
+  }
+
+  // ── /d1/cambios/clave – cambiar la propia contrasena ──────────────────────
+  if (path === '/d1/cambios/clave' && request.method === 'POST') {
+    const ses = await sesionCambios(request, env)
+    if (!ses) return corsResponse('{"error":"sesion no valida"}', 401, request)
+    const { actual, nueva } = await request.json().catch(() => ({}))
+    if (!nueva || String(nueva).length < 8) {
+      return corsResponse('{"error":"La contrasena nueva necesita al menos 8 caracteres."}', 400, request)
+    }
+    const row = await env.db.prepare('SELECT password,pass_hash,pass_sal FROM cambios_usuarios WHERE id=?').bind(ses.id).first()
+    const okActual = await cambiosClaveCoincide(actual, row.pass_hash, row.pass_sal)
+      || (row.password && row.password === actual)
+    if (!okActual) return corsResponse('{"error":"La contrasena actual no coincide."}', 401, request)
+    const { hash, sal } = await cambiosHashClave(String(nueva))
+    await env.db.prepare("UPDATE cambios_usuarios SET pass_hash=?, pass_sal=?, password='' WHERE id=?")
+      .bind(hash, sal, ses.id).run()
+    return corsResponse('{"ok":true}', 200, request)
+  }
+
+  // ── De aca en adelante hace falta sesion: sin token no se leen ni se
+  //    escriben los registros, la configuracion ni los correos.
+  const _ses = await sesionCambios(request, env)
+  if (!_ses) return corsResponse('{"error":"sesion no valida"}', 401, request)
 
   // â”€â”€ /d1/cambios-config â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   if (path === '/d1/cambios-config') {
@@ -3034,29 +3122,11 @@ async function handleCambiosD1(request, url, env) {
   }
 
   // â”€â”€ /d1/cambios-usuarios â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // La ruta devolvia la lista de usuarios con sus contrasenas en claro a quien
+  // la pidiera, y la escritura no pedia nada. Se retiro el 06-dic-2026: el
+  // acceso lo maneja /d1/cambios/login y la clave se cambia en /d1/cambios/clave.
   if (path === '/d1/cambios-usuarios') {
-    if (request.method === 'GET') {
-      const { results } = await env.db.prepare('SELECT id,username,password,role FROM cambios_usuarios ORDER BY id').all()
-      return corsResponse(JSON.stringify(results || []), 200, request)
-    }
-    if (request.method === 'POST') {
-      // Recibe array completo; sincroniza por id (upsert)
-      const users = await request.json()
-      if (!Array.isArray(users)) return corsResponse('{"error":"se esperaba array"}', 400, request)
-      const stmts = users.map(u =>
-        env.db.prepare('INSERT OR REPLACE INTO cambios_usuarios (id,username,password,role,email) VALUES (?,?,?,?,?)')
-          .bind(u.id, u.username, u.password, u.role || 'user', u.email || null)
-      )
-      // Eliminar los que ya no estÃ¡n
-      const ids = users.map(u => u.id).filter(Boolean)
-      if (ids.length) {
-        const placeholders = ids.map(() => '?').join(',')
-        stmts.push(env.db.prepare(`DELETE FROM cambios_usuarios WHERE id NOT IN (${placeholders})`).bind(...ids))
-      }
-      await env.db.batch(stmts)
-      return corsResponse('{"ok":true}', 200, request)
-    }
-    return corsResponse('{"error":"method not allowed"}', 405, request)
+    return corsResponse('{"error":"ruta retirada"}', 410, request)
   }
 
   // â”€â”€ /d1/cambios (registros) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
