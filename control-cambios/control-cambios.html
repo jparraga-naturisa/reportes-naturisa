@@ -1117,8 +1117,10 @@ function updateCausas(){
   const selCausa = document.getElementById('f-causa');
   selCausa.innerHTML = causas.length
     ? '<option value="">-- Seleccionar causa --</option>' + causas.map(c=>`<option>${esc(c)}</option>`).join('')
-    : '<option value="">-- Sin causas definidas --</option>';
-  document.getElementById('fg-causa').style.display = '';
+    : '<option value=""></option>';
+  selCausa.value = '';
+  // Una accion sin causas configuradas no muestra el campo: no hay nada que elegir
+  document.getElementById('fg-causa').style.display = causas.length ? '' : 'none';
 }
 
 function initForm(){
@@ -1538,7 +1540,7 @@ function switchModalToEdit(id){
       <div class="fg c6" id="me-fg-accion"><label>Acción</label>
         <select id="me-accion" onchange="meUpdateCausas()"><option value="">-- Seleccionar --</option></select>
       </div>
-      <div class="fg c6"><label>Causa / Motivo</label>
+      <div class="fg c6" id="me-fg-causa"><label>Causa / Motivo</label>
         <select id="me-causa"><option value="">-- Seleccionar --</option></select>
       </div>
       <div class="fg c12"><label>Observaciones</label>
@@ -1610,6 +1612,8 @@ function meUpdateCausas(r){
   sel.innerHTML = '<option value="">-- Seleccionar --</option>' +
     lista.map(c=>`<option${c===actual?' selected':''}>${esc(c)}</option>`).join('');
   sel.value = actual || '';
+  const fgC = document.getElementById('me-fg-causa');
+  if(fgC) fgC.style.display = lista.length ? '' : 'none';
 }
 
 function saveModalEdit(id){
