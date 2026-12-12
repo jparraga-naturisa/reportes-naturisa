@@ -1,0 +1,5 @@
+config.json
+raw/
+logs/
+estado/
+__pycache__/

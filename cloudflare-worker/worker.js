@@ -1151,7 +1151,7 @@ async function handleDbConsumoBalanceado(request, url, env) {
   if (idPiscina) { conds.push('id_piscina = ?'); binds.push(idPiscina) }
   if (idCiclo) { conds.push('id_ciclo = ?'); binds.push(idCiclo) }
   const where = conds.length ? ' WHERE ' + conds.join(' AND ') : ''
-  const stmt = env.db.prepare(`SELECT * FROM consumo_balanceado${where} ORDER BY id_piscina, fecha`).bind(...binds)
+  const stmt = env.sap.prepare(`SELECT * FROM consumo_balanceado${where} ORDER BY id_piscina, fecha`).bind(...binds)
   const { results } = await stmt.all()
   return corsResponse(JSON.stringify({ data: results }), 200, request)
 }
@@ -1163,7 +1163,7 @@ async function handleDbConsumoBalanceadoSync(request, env) {
   if (!filas.length) return corsResponse('{"error":"body.filas vacio"}', 400, request)
 
   const now = ecuadorNowISO()
-  const stmt = env.db.prepare(
+  const stmt = env.sap.prepare(
     `INSERT INTO consumo_balanceado (id_piscina, fecha, id_producto, nombre_producto, id_ciclo, codigo_ciclo, nombre_piscina, sacos, kilogramos, kg_ha_dia, actualizado_en)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id_piscina, fecha, id_producto) DO UPDATE SET
@@ -1175,7 +1175,7 @@ async function handleDbConsumoBalanceadoSync(request, env) {
   const batch = filas.filter(f => f.idPiscina && f.fecha && f.idProducto != null).map(f =>
     stmt.bind(f.idPiscina, f.fecha, f.idProducto, f.nombreProducto || null, f.idCiclo ?? null, f.codigoCiclo || null,
       f.nombrePiscina || null, f.sacos ?? null, f.kilogramos ?? null, f.kgHaDia ?? null, now))
-  if (batch.length) await env.db.batch(batch)
+  if (batch.length) await env.sap.batch(batch)
   return corsResponse(JSON.stringify({ ok: true, count: batch.length }), 200, request)
 }
 
@@ -1195,7 +1195,9 @@ async function refrescarConsumoBalanceado(env, diasAtras = 30) {
   const desde = new Date(Date.now() - diasAtras * 86400000).toISOString().slice(0, 10)
 
   const now = ecuadorNowISO()
-  const stmt = env.db.prepare(
+  // Lee de env.db (sucursales, ciclos, piscinas) y escribe en env.sap: son dos bases
+  // distintas, asi que el cruce se arma arriba en JavaScript, no con un JOIN.
+  const stmt = env.sap.prepare(
     `INSERT INTO consumo_balanceado (id_piscina, fecha, id_producto, nombre_producto, id_ciclo, codigo_ciclo, nombre_piscina, sacos, kilogramos, kg_ha_dia, actualizado_en)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id_piscina, fecha, id_producto) DO UPDATE SET
@@ -1229,7 +1231,7 @@ async function refrescarConsumoBalanceado(env, diasAtras = 30) {
           piscina?.nombre || null, r.sacks ?? null, r.kilograms ?? null, r.kgHaDay ?? null, now))
       }
     })
-    if (batch.length) { await env.db.batch(batch); totalFilas += batch.length }
+    if (batch.length) { await env.sap.batch(batch); totalFilas += batch.length }
   }
   return totalFilas
 }
@@ -1253,7 +1255,7 @@ async function handleDbConsumoInsumos(request, url, env) {
   if (material)     { conds.push('codigo_material = ?');    binds.push(String(material)) }
   if (desde)        { conds.push('fecha >= ?');             binds.push(String(desde)) }
   const where = conds.length ? ' WHERE ' + conds.join(' AND ') : ''
-  const stmt = env.db.prepare(`SELECT * FROM consumo_insumos${where} ORDER BY fecha`).bind(...binds)
+  const stmt = env.sap.prepare(`SELECT * FROM consumo_insumos${where} ORDER BY fecha`).bind(...binds)
   const { results } = await stmt.all()
   return corsResponse(JSON.stringify({ data: results }), 200, request)
 }
@@ -1264,21 +1266,21 @@ async function handleDbConsumoInsumos(request, url, env) {
 // Reemplaza el _HA_SEED/localStorage de la web con D1 como fuente única.
 
 async function handleDbHaManual(request, env) {
-  await env.db.prepare(
+  await env.sap.prepare(
     `CREATE TABLE IF NOT EXISTS ha_manual (camp_code TEXT NOT NULL, mes TEXT NOT NULL, ha REAL NOT NULL, PRIMARY KEY (camp_code, mes))`
   ).run()
   if (request.method === 'GET') {
-    const { results } = await env.db.prepare('SELECT camp_code, mes, ha FROM ha_manual ORDER BY mes, camp_code').all()
+    const { results } = await env.sap.prepare('SELECT camp_code, mes, ha FROM ha_manual ORDER BY mes, camp_code').all()
     return corsResponse(JSON.stringify({ data: results }), 200, request)
   }
   if (request.method === 'POST') {
     const body = await request.json()
     const filas = Array.isArray(body?.filas) ? body.filas : []
     if (!filas.length) return corsResponse('{"error":"body.filas vacio"}', 400, request)
-    const stmt = env.db.prepare(
+    const stmt = env.sap.prepare(
       `INSERT INTO ha_manual (camp_code, mes, ha) VALUES (?, ?, ?) ON CONFLICT(camp_code, mes) DO UPDATE SET ha = excluded.ha`
     )
-    await env.db.batch(filas.map(f => stmt.bind(f.camp_code, f.mes, f.ha)))
+    await env.sap.batch(filas.map(f => stmt.bind(f.camp_code, f.mes, f.ha)))
     return corsResponse(JSON.stringify({ ok: true, n: filas.length }), 200, request)
   }
   return corsResponse('{"error":"method not allowed"}', 405, request)
@@ -1324,7 +1326,9 @@ async function handleDbTendencias(request, url, env) {
     : null
 
   // 2. Consumos del año — igual que la web: tipo_movimiento 261 menos anulaciones 262
-  const { results: allConsumos } = await env.db
+  // Esta tabla vive en env.sap, no en env.db: el cruce con ciclos se hace mas abajo en
+  // JavaScript (cicloInfo), que es lo unico posible entre dos bases D1 distintas.
+  const { results: allConsumos } = await env.sap
     .prepare(`SELECT id_ciclo, importe, fecha, tipo_movimiento, orden_control, codigo_material, almacen, cantidad FROM consumo_insumos WHERE strftime('%Y', fecha) = ? ORDER BY fecha`)
     .bind(String(anio)).all()
 
@@ -1345,7 +1349,7 @@ async function handleDbTendencias(request, url, env) {
   // 3. Ha histórica de D1 (tabla historial_ha — fuente única para web y app)
   const haHistWhere = idSucursal ? 'WHERE id_sucursal = ? AND anio = ?' : 'WHERE anio = ?'
   const haHistBinds = idSucursal ? [idSucursal, parseInt(anio)] : [parseInt(anio)]
-  const { results: haHistRows } = await env.db
+  const { results: haHistRows } = await env.sap
     .prepare(`SELECT id_sucursal, mes, ha FROM historial_ha ${haHistWhere}`)
     .bind(...haHistBinds).all()
   // haByMes: para cuando filtramos por sucursal, simple { mes(1-12): ha }
@@ -1409,7 +1413,7 @@ async function handleDbConsumoInsumosSync(request, env) {
   if (!filas.length) return corsResponse('{"error":"body.filas vacio"}', 400, request)
 
   const now = ecuadorNowISO()
-  const stmt = env.db.prepare(
+  const stmt = env.sap.prepare(
     `INSERT INTO consumo_insumos (clave, orden_control, id_ciclo, documento_material, posicion_doc, codigo_material,
        descripcion, cantidad, importe, almacen, unidad, fecha, tipo_movimiento, actualizado_en)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -1425,7 +1429,7 @@ async function handleDbConsumoInsumosSync(request, env) {
     stmt.bind(f.clave, f.ordenControl || null, f.idCiclo ?? null, f.documentoMaterial || null, f.posicionDoc || null,
       f.codigoMaterial || null, f.descripcion || null, f.cantidad ?? null, f.importe ?? null, f.almacen || null,
       f.unidad || null, f.fecha || null, f.tipoMovimiento || null, now))
-  if (batch.length) await env.db.batch(batch)
+  if (batch.length) await env.sap.batch(batch)
   return corsResponse(JSON.stringify({ ok: true, count: batch.length }), 200, request)
 }
 
@@ -1444,7 +1448,7 @@ async function handleDbConsumoCombustible(request, url, env) {
   if (ordenControl) { conds.push('orden_control = ?');          binds.push(ordenControl) }
   if (centroCosto)  { conds.push('centro_costo = ?');           binds.push(centroCosto) }
   const where = conds.length ? ' WHERE ' + conds.join(' AND ') : ''
-  const stmt = env.db.prepare(`SELECT * FROM consumo_combustible${where} ORDER BY fecha`).bind(...binds)
+  const stmt = env.sap.prepare(`SELECT * FROM consumo_combustible${where} ORDER BY fecha`).bind(...binds)
   const { results } = await stmt.all()
   return corsResponse(JSON.stringify({ data: results }), 200, request)
 }
@@ -1467,12 +1471,12 @@ async function handleDbConsumoCombustibleSync(request, env) {
     for (let i = 0; i < eliminar.length; i += DEL_CHUNK) {
       const trozo = eliminar.slice(i, i + DEL_CHUNK)
       const placeholders = trozo.map(() => '?').join(',')
-      batch.push(env.db.prepare(`DELETE FROM consumo_combustible WHERE clave IN (${placeholders})`).bind(...trozo))
+      batch.push(env.sap.prepare(`DELETE FROM consumo_combustible WHERE clave IN (${placeholders})`).bind(...trozo))
     }
   }
 
   if (filas.length) {
-    const stmt = env.db.prepare(
+    const stmt = env.sap.prepare(
       `INSERT INTO consumo_combustible (clave, centro_costo, descripcion, almacen, fecha, cantidad, unidad,
          importe, documento_material, clase_movimiento, posicion_doc, usuario, texto_cabecera, orden_control,
          actualizado_en)
@@ -1491,14 +1495,430 @@ async function handleDbConsumoCombustibleSync(request, env) {
         f.ordenControl || null, now)))
   }
 
-  if (batch.length) await env.db.batch(batch)
+  if (batch.length) await env.sap.batch(batch)
   return corsResponse(JSON.stringify({ ok: true, count: filas.length, deleted: eliminar.length }), 200, request)
 }
+
+// -- Movimientos de materiales de SAP ECC (MB51 / MSEG, cargados por extractor_mb51.py) ------
+// GET  /db/sap-movimientos?desde=&hasta=&centro=&almacen=&centroCosto=&material=
+//                         &claseMovimiento=&orden=&pedido=&limite=&offset=
+// GET  /db/sap-movimientos/control  -> estado de la ultima corrida del extractor
+// POST /db/sap-movimientos/sync     -> upsert masivo por lotes + sello de control
+//
+// OJO, aqui el GET se aparta del criterio del resto de rutas /db/*: TAMBIEN exige X-Api-Key.
+// Estas filas llevan importes y pedidos de compra, y hoy no las consume ningun dashboard de
+// navegador, asi que no aplica el argumento de "la key quedaria visible igual". Si manana se
+// arma una pantalla publica sobre esto, lo correcto es exponer una vista agregada (por
+// mes/material/centro de costo), no abrir esta tabla al detalle.
+//
+// No hay filtro de anulados: el layout de MB51 no trae la columna de documento de anulacion,
+// y no hace falta. SAP contabiliza la anulacion como un movimiento mas con signo contrario
+// (102 anula 101, 262 anula 261), asi que se netean solas en cualquier SUM().
+
+const SAP_MOV_LIMITE_DEF = 5000    // filas por consulta si no piden limite
+const SAP_MOV_LIMITE_MAX = 20000   // techo duro: evita reventar CPU/memoria del worker
+const SAP_MOV_CHUNK      = 200     // sentencias por batch de D1
+
+function sapMovAutorizado(request, env) {
+  const key = request.headers.get('X-Api-Key') || ''
+  return Boolean(env.DB_API_KEY) && key === env.DB_API_KEY
+}
+
+async function handleDbSapMovimientos(request, url, env) {
+  if (request.method !== 'GET') return corsResponse('{"error":"method not allowed"}', 405, request)
+  if (!sapMovAutorizado(request, env)) return corsResponse('{"error":"no autorizado"}', 401, request)
+
+  const p = n => (url.searchParams.get(n) || '').trim()
+  const conds = []
+  const binds = []
+  if (p('desde'))           { conds.push('fecha >= ?');           binds.push(p('desde')) }
+  if (p('hasta'))           { conds.push('fecha <= ?');           binds.push(p('hasta')) }
+  if (p('centro'))          { conds.push('centro = ?');           binds.push(p('centro')) }
+  if (p('almacen'))         { conds.push('almacen = ?');          binds.push(p('almacen')) }
+  if (p('centroCosto'))     { conds.push('centro_costo = ?');     binds.push(p('centroCosto')) }
+  if (p('material'))        { conds.push('material = ?');         binds.push(p('material')) }
+  if (p('claseMovimiento')) { conds.push('clase_movimiento = ?'); binds.push(p('claseMovimiento')) }
+  if (p('orden'))           { conds.push('orden = ?');            binds.push(p('orden')) }
+  if (p('pedido'))          { conds.push('pedido = ?');           binds.push(p('pedido')) }
+  const where = conds.length ? ' WHERE ' + conds.join(' AND ') : ''
+
+  let limite = parseInt(p('limite') || String(SAP_MOV_LIMITE_DEF), 10)
+  if (!Number.isFinite(limite) || limite <= 0) limite = SAP_MOV_LIMITE_DEF
+  if (limite > SAP_MOV_LIMITE_MAX) limite = SAP_MOV_LIMITE_MAX
+  let offset = parseInt(p('offset') || '0', 10)
+  if (!Number.isFinite(offset) || offset < 0) offset = 0
+
+  const { results } = await env.sap.prepare(
+    `SELECT * FROM sap_movimientos${where}
+     ORDER BY fecha, documento_material, posicion
+     LIMIT ? OFFSET ?`
+  ).bind(...binds, limite, offset).all()
+
+  // hayMas avisa al cliente que falta pagina sin tener que hacer un COUNT(*) aparte.
+  return corsResponse(JSON.stringify({
+    data: results, count: results.length, limite, offset, hayMas: results.length === limite
+  }), 200, request)
+}
+
+// GET /db/sap-movimientos/conteo?desde=&hasta=  -> cuantas filas hay en ese rango.
+// Lo usa el extractor ANTES de decidir que enviar: el envio incremental se apoya en un
+// archivo local de huellas, y si ese archivo y D1 se desincronizan (porque alguien borro
+// filas, o se copio el extractor a otra PC) el incremental dejaria de mandar cosas que D1
+// no tiene, en silencio. Comparar los dos conteos convierte eso en algo detectable.
+async function handleDbSapMovimientosConteo(request, url, env) {
+  if (request.method !== 'GET') return corsResponse('{"error":"method not allowed"}', 405, request)
+  if (!sapMovAutorizado(request, env)) return corsResponse('{"error":"no autorizado"}', 401, request)
+  const desde = (url.searchParams.get('desde') || '').trim()
+  const hasta = (url.searchParams.get('hasta') || '').trim()
+  const conds = []
+  const binds = []
+  if (desde) { conds.push('fecha >= ?'); binds.push(desde) }
+  if (hasta) { conds.push('fecha <= ?'); binds.push(hasta) }
+  const where = conds.length ? ' WHERE ' + conds.join(' AND ') : ''
+  const fila = await env.sap.prepare(
+    `SELECT COUNT(*) AS filas FROM sap_movimientos${where}`
+  ).bind(...binds).first()
+  return corsResponse(JSON.stringify({ filas: fila?.filas ?? 0, desde, hasta }), 200, request)
+}
+
+async function handleDbSapMovimientosControl(request, env) {
+  if (request.method !== 'GET') return corsResponse('{"error":"method not allowed"}', 405, request)
+  if (!sapMovAutorizado(request, env)) return corsResponse('{"error":"no autorizado"}', 401, request)
+  const { results } = await env.sap.prepare('SELECT * FROM sap_sync_control ORDER BY recurso').all()
+  return corsResponse(JSON.stringify({ data: results }), 200, request)
+}
+
+async function handleDbSapMovimientosSync(request, env) {
+  if (request.method !== 'POST') return corsResponse('{"error":"method not allowed"}', 405, request)
+  // Esta validacion no es redundante con la guarda general de /db/*. Esa guarda acepta las DOS
+  // keys, y la de los dashboards esta publicada en el HTML de GitHub Pages: sin esta linea,
+  // quien la leyera podria escribir en la tabla de movimientos de SAP. Exige la interna.
+  if (!sapMovAutorizado(request, env)) return corsResponse('{"error":"no autorizado"}', 401, request)
+  const body = await request.json().catch(() => null)
+  const filas   = Array.isArray(body?.filas) ? body.filas : []
+  const control = body?.control && typeof body.control === 'object' ? body.control : null
+  if (!filas.length && !control) return corsResponse('{"error":"body.filas/control vacio"}', 400, request)
+
+  const now = ecuadorNowISO()
+
+  // Sin documento+anio+posicion no hay clave estable, y sin clave estable el upsert duplicaria
+  // en cada corrida. Esas filas se descartan y se reportan: mejor un conteo que no cuadra y se
+  // ve, que basura silenciosa en la tabla.
+  const validas = filas.filter(f => f && f.documentoMaterial && f.anioDocumento && f.posicion)
+  const descartadas = filas.length - validas.length
+
+  let guardadas = 0
+  if (validas.length) {
+    const stmt = env.sap.prepare(
+      `INSERT INTO sap_movimientos (clave, documento_material, anio_documento, posicion,
+         material, descripcion, centro, almacen, pedido, clase_movimiento, fecha, fecha_registro,
+         hora, cantidad, cantidad_ume, unidad, importe, usuario, texto_cabecera, orden,
+         centro_costo, actualizado_en)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(clave) DO UPDATE SET
+         material = excluded.material, descripcion = excluded.descripcion,
+         centro = excluded.centro, almacen = excluded.almacen, pedido = excluded.pedido,
+         clase_movimiento = excluded.clase_movimiento, fecha = excluded.fecha,
+         fecha_registro = excluded.fecha_registro, hora = excluded.hora,
+         cantidad = excluded.cantidad, cantidad_ume = excluded.cantidad_ume,
+         unidad = excluded.unidad, importe = excluded.importe,
+         usuario = excluded.usuario, texto_cabecera = excluded.texto_cabecera,
+         orden = excluded.orden, centro_costo = excluded.centro_costo,
+         actualizado_en = excluded.actualizado_en`
+    )
+
+    const sentencias = validas.map(f => {
+      const doc = String(f.documentoMaterial).trim()
+      const ani = String(f.anioDocumento).trim()
+      const pos = String(f.posicion).trim()
+      return stmt.bind(
+        `${doc}-${ani}-${pos}`, doc, ani, pos,
+        f.material || null, f.descripcion || null,
+        f.centro || null, f.almacen || null, f.pedido || null,
+        f.claseMovimiento || null, f.fecha || null, f.fechaRegistro || null,
+        f.hora || null, f.cantidad ?? null, f.cantidadUme ?? null,
+        f.unidad || null, f.importe ?? null,
+        f.usuario || null, f.textoCabecera || null,
+        f.orden || null, f.centroCosto || null, now
+      )
+    })
+
+    // D1 no traga un batch arbitrariamente grande: se trocea. Un lote de SAP de varios dias
+    // puede traer miles de posiciones y sin esto la corrida muere justo en el mes pesado.
+    for (let i = 0; i < sentencias.length; i += SAP_MOV_CHUNK) {
+      await env.sap.batch(sentencias.slice(i, i + SAP_MOV_CHUNK))
+      guardadas += Math.min(SAP_MOV_CHUNK, sentencias.length - i)
+    }
+  }
+
+  // El sello va al final, aparte del batch de filas, y solo si todo lo anterior paso.
+  // Si reventara a mitad de camino, ultima_corrida se queda atras y la proxima corrida vuelve
+  // a cubrir el rango; al reves (sellar primero) se perderia la ventana en silencio.
+  if (control) {
+    await env.sap.prepare(
+      `INSERT INTO sap_sync_control (recurso, ultima_corrida, desde, hasta, filas, estado, mensaje)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(recurso) DO UPDATE SET
+         ultima_corrida = excluded.ultima_corrida, desde = excluded.desde, hasta = excluded.hasta,
+         filas = excluded.filas, estado = excluded.estado, mensaje = excluded.mensaje`
+    ).bind(
+      control.recurso || 'sap_movimientos', now,
+      control.desde || null, control.hasta || null,
+      Number.isFinite(control.filas) ? control.filas : guardadas,
+      control.estado || 'ok', control.mensaje || null
+    ).run()
+  }
+
+  return corsResponse(JSON.stringify({
+    ok: true, count: guardadas, descartadas, recibidas: filas.length
+  }), 200, request)
+}
+
+// -- Derivacion de los dashboards de consumos a partir de sap_movimientos --------------------
+//
+// Antes, consumo_insumos y consumo_combustible se llenaban a mano: alguien exportaba MB51 a
+// Excel y lo subia desde el dashboard. Ahora extractor_mb51.py trae los movimientos solos, asi
+// que esas dos tablas se RECALCULAN desde sap_movimientos y el Excel deja de hacer falta.
+//
+// Las cuatro tablas viven en la misma base (naturisa-sap-movimientos), asi que esto es SQL puro
+// dentro de D1: ninguna fila pasa por el worker. La unica excepcion es el id_ciclo, que sale de
+// orden_control en naturisa-db; para eso esta el espejo orden_ciclo (ver schema_orden_ciclo.sql).
+//
+// Las reglas de filtrado NO son invento: son exactamente las que aplicaban los dashboards al
+// leer el Excel, trasladadas a SQL. Se comprobaron contra noviembre completo, el ultimo mes ya
+// cerrado antes de automatizar:
+//   insumos      7.863 derivadas vs 7.863 que habia subido el Excel, 0 sobrantes, 0 faltantes
+//   combustible  3.602 derivadas vs 3.602, con 1 fila distinta (ver NOTA DE NETEO abajo)
+// En diciembre la derivacion saca MAS filas que el Excel (216 insumos, ~110 combustible): son
+// movimientos contabilizados despues de la ultima subida manual. Eso es justamente lo que la
+// automatizacion viene a arreglar, no un error de la derivacion.
+
+const SAP_PISO_FECHA   = '2026-11-01'   // sap_movimientos no tiene nada antes de esta fecha
+const SAP_NETEO_DIAS   = 60             // cuanto se mira fuera de la ventana para cruzar anulaciones
+const COMB_MATERIALES  = ['12000030', '12000031', '12000032', '12000033', '12000034']
+
+// Materiales que se consumen desde un almacen "02". Define que es un insumo de verdad: los
+// almacenes "09" son stock secundario y solo entran si el material tambien sale de un "02".
+// Se calcula sobre TODA la tabla, no sobre la ventana: asi refrescar dos dias o un mes entero
+// da el mismo resultado. Comprobado - ventana de 2 dias y mes completo dan identico.
+const SQL_MAT_02 = `SELECT DISTINCT material FROM sap_movimientos
+                    WHERE clase_movimiento IN ('261','262') AND almacen LIKE '%02'
+                      AND UPPER(almacen) NOT GLOB 'L[1-4]*'`
+
+function sapRangoValido(desde, hasta) {
+  const re = /^\d{4}-\d{2}-\d{2}$/
+  if (!re.test(desde) || !re.test(hasta)) return 'desde/hasta deben venir como YYYY-MM-DD'
+  if (desde > hasta) return 'desde es posterior a hasta'
+  // Reconstruir una ventana anterior al piso BORRARIA el historico que subio el Excel y no
+  // habria con que reemplazarlo: sap_movimientos no llega ahi. Se rechaza, no se recorta.
+  if (desde < SAP_PISO_FECHA) return `no hay movimientos de SAP antes de ${SAP_PISO_FECHA}`
+  return null
+}
+
+function sapCorrerDias(fecha, dias) {
+  const t = Date.parse(fecha + 'T00:00:00Z') + dias * 86400000
+  return new Date(t).toISOString().slice(0, 10)
+}
+
+// Completa el espejo orden_ciclo con las ordenes de la ventana que todavia no tenga.
+// Normalmente no encuentra ninguna; la primera corrida de un mes trae unas 1.600.
+async function completarOrdenCiclo(env, desde, hasta) {
+  const { results: enVentana } = await env.sap.prepare(
+    `SELECT DISTINCT orden FROM sap_movimientos
+      WHERE fecha >= ? AND fecha <= ? AND orden IS NOT NULL AND TRIM(orden) <> ''`
+  ).bind(desde, hasta).all()
+  const ordenes = enVentana.map(r => String(r.orden).trim()).filter(Boolean)
+  if (!ordenes.length) return 0
+
+  const { results: yaEstan } = await env.sap.prepare('SELECT orden_control FROM orden_ciclo').all()
+  const conocidas = new Set(yaEstan.map(r => r.orden_control))
+  const faltan = ordenes.filter(o => !conocidas.has(o))
+  if (!faltan.length) return 0
+
+  // D1 limita los parametros por consulta; se trocea el IN (...).
+  const now = ecuadorNowISO()
+  const CHUNK = 90
+  const stmt = env.sap.prepare(
+    `INSERT INTO orden_ciclo (orden_control, id_ciclo, actualizado_en) VALUES (?, ?, ?)
+     ON CONFLICT(orden_control) DO UPDATE SET id_ciclo = excluded.id_ciclo,
+       actualizado_en = excluded.actualizado_en`
+  )
+  let n = 0
+  for (let i = 0; i < faltan.length; i += CHUNK) {
+    const trozo = faltan.slice(i, i + CHUNK)
+    const ph = trozo.map(() => '?').join(',')
+    const { results } = await env.db.prepare(
+      `SELECT orden_control, id_ciclo FROM orden_control WHERE orden_control IN (${ph})`
+    ).bind(...trozo).all()
+    if (!results.length) continue
+    await env.sap.batch(results.map(r => stmt.bind(r.orden_control, r.id_ciclo ?? null, now)))
+    n += results.length
+  }
+  return n
+}
+
+// Reespeja orden_ciclo entera desde naturisa-db. completarOrdenCiclo solo agrega las que
+// faltan; esto ademas recoge las que CAMBIARON de ciclo. Lo llama el cron pesado diario.
+async function reespejarOrdenCiclo(env) {
+  const { results } = await env.db.prepare('SELECT orden_control, id_ciclo FROM orden_control').all()
+  if (!results.length) return 0
+  const now = ecuadorNowISO()
+  const stmt = env.sap.prepare(
+    `INSERT INTO orden_ciclo (orden_control, id_ciclo, actualizado_en) VALUES (?, ?, ?)
+     ON CONFLICT(orden_control) DO UPDATE SET id_ciclo = excluded.id_ciclo,
+       actualizado_en = excluded.actualizado_en`
+  )
+  const CHUNK = 200
+  for (let i = 0; i < results.length; i += CHUNK) {
+    await env.sap.batch(results.slice(i, i + CHUNK).map(r =>
+      stmt.bind(r.orden_control, r.id_ciclo ?? null, now)))
+  }
+  return results.length
+}
+
+// consumo_insumos = 261/262 de almacenes "02" (y "09" de materiales que tambien salen de "02"),
+// sin los almacenes de laboratorio L1..L4.
+//
+// SIGNOS: sap_movimientos guarda el consumo en negativo, tal como lo exporta MB51. El dashboard
+// espera 261 positivo y 262 negativo, que es como lo dejaba el Excel. De ahi los ABS().
+async function refrescarConsumoInsumosDesdeSap(env, desde, hasta) {
+  const now = ecuadorNowISO()
+  await env.sap.batch([
+    env.sap.prepare('DELETE FROM consumo_insumos WHERE fecha >= ? AND fecha <= ?').bind(desde, hasta),
+    env.sap.prepare(
+      `INSERT INTO consumo_insumos
+         (clave, orden_control, id_ciclo, documento_material, posicion_doc, codigo_material,
+          descripcion, cantidad, importe, almacen, unidad, fecha, tipo_movimiento, actualizado_en)
+       SELECT s.documento_material || '||' || s.posicion,
+              NULLIF(TRIM(COALESCE(s.orden, '')), ''),
+              oc.id_ciclo,
+              s.documento_material, s.posicion, s.material, s.descripcion,
+              CASE WHEN s.clase_movimiento = '262' THEN -ABS(s.cantidad) ELSE ABS(s.cantidad) END,
+              CASE WHEN s.clase_movimiento = '262' THEN -ABS(s.importe)  ELSE ABS(s.importe)  END,
+              s.almacen, s.unidad, s.fecha, s.clase_movimiento, ?
+         FROM sap_movimientos s
+         LEFT JOIN orden_ciclo oc ON oc.orden_control = TRIM(COALESCE(s.orden, ''))
+        WHERE s.fecha >= ? AND s.fecha <= ?
+          AND s.clase_movimiento IN ('261','262')
+          AND COALESCE(s.almacen, '') <> ''
+          AND UPPER(s.almacen) NOT GLOB 'L[1-4]*'
+          AND ( s.almacen LIKE '%02'
+                OR (s.almacen LIKE '%09' AND s.material IN (${SQL_MAT_02})) )`
+    ).bind(now, desde, hasta)
+  ])
+  const fila = await env.sap.prepare(
+    'SELECT COUNT(*) AS n FROM consumo_insumos WHERE fecha >= ? AND fecha <= ?'
+  ).bind(desde, hasta).first()
+  return fila?.n ?? 0
+}
+
+// consumo_combustible = 201/261 de los cinco materiales de diesel, ya neteados: ni las
+// anulaciones (202/262) ni los consumos que esas anulaciones dejan sin efecto.
+//
+// NOTA DE NETEO. SAP no dice QUE documento anula una anulacion: hay que cruzarlas por
+// orden + descripcion + almacen + centro de costo + cantidad. Cuando varios consumos son
+// identicos en todo eso, cual de ellos se excluye es ambiguo - aqui se descarta el mas
+// reciente. En noviembre eso dio una fila distinta de la que habia elegido el Excel, con
+// el mismo total y la misma fecha. Es un limite de los datos, no del codigo.
+//
+// El neteo mira SAP_NETEO_DIAS fuera de la ventana. Sin eso se escapan las anulaciones
+// cruzadas de mes: un consumo del 9 de noviembre anulado el 4 de diciembre quedaria contado.
+async function refrescarConsumoCombustibleDesdeSap(env, desde, hasta) {
+  const now = ecuadorNowISO()
+  const mats = COMB_MATERIALES.map(() => '?').join(',')
+  const netoDesde = sapCorrerDias(desde, -SAP_NETEO_DIAS)
+  const netoHasta = sapCorrerDias(hasta,  SAP_NETEO_DIAS)
+  await env.sap.batch([
+    env.sap.prepare('DELETE FROM consumo_combustible WHERE fecha >= ? AND fecha <= ?').bind(desde, hasta),
+    env.sap.prepare(
+      `WITH g AS (
+         SELECT s.*,
+                COALESCE(s.orden, '') || '|' || LOWER(TRIM(COALESCE(s.descripcion, ''))) || '|' ||
+                COALESCE(s.almacen, '') || '|' || COALESCE(s.centro_costo, '') || '|' ||
+                CAST(ROUND(ABS(COALESCE(s.cantidad, 0)), 4) AS TEXT) AS gk
+           FROM sap_movimientos s
+          WHERE s.material IN (${mats})
+            AND s.clase_movimiento IN ('201','202','261','262')
+            AND s.fecha >= ? AND s.fecha <= ?
+       ),
+       anul AS (SELECT gk, COUNT(*) AS c FROM g WHERE clase_movimiento IN ('202','262') GROUP BY gk),
+       cons AS (SELECT g.*, ROW_NUMBER() OVER (
+                         PARTITION BY gk ORDER BY fecha DESC, documento_material DESC, posicion DESC
+                       ) AS rn
+                  FROM g WHERE clase_movimiento IN ('201','261'))
+       INSERT INTO consumo_combustible
+         (clave, centro_costo, descripcion, almacen, fecha, cantidad, unidad, importe,
+          documento_material, clase_movimiento, posicion_doc, usuario, texto_cabecera,
+          orden_control, actualizado_en)
+       SELECT cons.documento_material || '||' || cons.posicion,
+              cons.centro_costo, cons.descripcion, cons.almacen, cons.fecha,
+              ABS(cons.cantidad), cons.unidad, ABS(cons.importe),
+              cons.documento_material, cons.clase_movimiento, cons.posicion,
+              cons.usuario, cons.texto_cabecera,
+              NULLIF(TRIM(COALESCE(cons.orden, '')), ''), ?
+         FROM cons LEFT JOIN anul ON anul.gk = cons.gk
+        WHERE cons.rn > COALESCE(anul.c, 0)
+          AND cons.fecha >= ? AND cons.fecha <= ?`
+    ).bind(...COMB_MATERIALES, netoDesde, netoHasta, now, desde, hasta)
+  ])
+  const fila = await env.sap.prepare(
+    'SELECT COUNT(*) AS n FROM consumo_combustible WHERE fecha >= ? AND fecha <= ?'
+  ).bind(desde, hasta).first()
+  return fila?.n ?? 0
+}
+
+// POST /db/sap-movimientos/refrescar   body {desde, hasta, destinos?:['insumos','combustible']}
+// Lo llama extractor_mb51.py al terminar de subir, con la ventana que acaba de procesar.
+async function handleDbSapMovimientosRefrescar(request, env) {
+  if (request.method !== 'POST') return corsResponse('{"error":"method not allowed"}', 405, request)
+  if (!sapMovAutorizado(request, env)) return corsResponse('{"error":"no autorizado"}', 401, request)
+
+  const body  = await request.json().catch(() => null)
+  const desde = String(body?.desde || '').trim()
+  const hasta = String(body?.hasta || '').trim()
+  const error = sapRangoValido(desde, hasta)
+  if (error) return corsResponse(JSON.stringify({ error }), 400, request)
+
+  const pedidos  = Array.isArray(body?.destinos) && body.destinos.length ? body.destinos : ['insumos', 'combustible']
+  const destinos = pedidos.map(d => String(d).trim().toLowerCase())
+  const invalido = destinos.find(d => d !== 'insumos' && d !== 'combustible')
+  if (invalido) return corsResponse(JSON.stringify({ error: `destino desconocido: ${invalido}` }), 400, request)
+
+  // Se reconstruye borrando la ventana y volviendola a derivar. Si sap_movimientos NO tiene
+  // nada en ese rango (extraccion a medias, rango equivocado) el borrado dejaria un hueco que
+  // nadie notaria hasta cuadrar el mes. Mejor no tocar nada y decirlo.
+  const hay = await env.sap.prepare(
+    'SELECT COUNT(*) AS n FROM sap_movimientos WHERE fecha >= ? AND fecha <= ?'
+  ).bind(desde, hasta).first()
+  if (!hay?.n) {
+    return corsResponse(JSON.stringify({
+      ok: false, omitido: true, desde, hasta,
+      mensaje: 'sap_movimientos no tiene filas en ese rango; no se reconstruye nada'
+    }), 409, request)
+  }
+
+  const ordenes = destinos.includes('insumos') ? await completarOrdenCiclo(env, desde, hasta) : 0
+  const res = { ok: true, desde, hasta, movimientos: hay.n, ordenesNuevas: ordenes }
+  if (destinos.includes('insumos'))     res.insumos     = await refrescarConsumoInsumosDesdeSap(env, desde, hasta)
+  if (destinos.includes('combustible')) res.combustible = await refrescarConsumoCombustibleDesdeSap(env, desde, hasta)
+  return corsResponse(JSON.stringify(res), 200, request)
+}
+
+// -- Tablas de los dashboards de consumos (insumos y combustible) -----------------------------
+// Las cinco que siguen (centro_costo, centro_costo_estructura, centro_costo_reparto,
+// combustible_tipo_equipo, historial_ha) y ha_manual se mudaron a env.sap el 2026-12-11, junto
+// con consumo_insumos y consumo_combustible. No las usa nada mas que esos dos dashboards: todo
+// lo que alimenta esas pantallas vive ahora en la misma base, que es lo unico que D1 permite
+// si algun dia hace falta cruzarlas por SQL.
+//
+// Ninguna se cruza por JOIN con las que se quedaron en env.db (ciclos, piscinas, sucursales,
+// orden_control, layers). Donde hacen falta las dos bases - tendencias y snapshotHaMensual -
+// se cruzan en JavaScript, como ya se hacia.
 
 // GET /db/centro-costo -> lista completa de centros de costo (Data Maestra, cacheada en D1)
 async function handleDbCentroCosto(request, env) {
   if (request.method !== 'GET') return corsResponse('{"error":"method not allowed"}', 405, request)
-  const { results } = await env.db.prepare('SELECT * FROM centro_costo ORDER BY codigo').all()
+  const { results } = await env.sap.prepare('SELECT * FROM centro_costo ORDER BY codigo').all()
   return corsResponse(JSON.stringify({ data: results }), 200, request)
 }
 
@@ -1507,7 +1927,7 @@ async function handleDbCentroCosto(request, env) {
 // Campamentos entre los que se reparte (segun sus Ha) el costo de un centro de costo.
 async function handleDbCentroCostoReparto(request, env) {
   if (request.method === 'GET') {
-    const { results } = await env.db.prepare('SELECT * FROM centro_costo_reparto ORDER BY codigo').all()
+    const { results } = await env.sap.prepare('SELECT * FROM centro_costo_reparto ORDER BY codigo').all()
     return corsResponse(JSON.stringify({ data: results }), 200, request)
   }
   if (request.method === 'POST') {
@@ -1517,10 +1937,10 @@ async function handleDbCentroCostoReparto(request, env) {
     const ids = (Array.isArray(body.sucursales) ? body.sucursales : [])
       .map(x => parseInt(x, 10)).filter(x => Number.isFinite(x))
     if (!ids.length) {
-      await env.db.prepare('DELETE FROM centro_costo_reparto WHERE codigo = ?').bind(codigo).run()
+      await env.sap.prepare('DELETE FROM centro_costo_reparto WHERE codigo = ?').bind(codigo).run()
       return corsResponse('{"ok":true,"borrado":true}', 200, request)
     }
-    await env.db.prepare(
+    await env.sap.prepare(
       `INSERT INTO centro_costo_reparto (codigo, sucursales, usuario, actualizado_en) VALUES (?, ?, ?, ?)
        ON CONFLICT(codigo) DO UPDATE SET sucursales = excluded.sucursales, usuario = excluded.usuario,
          actualizado_en = excluded.actualizado_en`
@@ -1535,7 +1955,7 @@ async function handleDbCentroCostoReparto(request, env) {
 //      reemplazar=true (primer lote) borra la tabla antes de insertar; los siguientes lotes agregan.
 async function handleDbCentroCostoEstructura(request, env) {
   if (request.method !== 'GET') return corsResponse('{"error":"method not allowed"}', 405, request)
-  const { results } = await env.db.prepare('SELECT * FROM centro_costo_estructura ORDER BY codigo').all()
+  const { results } = await env.sap.prepare('SELECT * FROM centro_costo_estructura ORDER BY codigo').all()
   return corsResponse(JSON.stringify({ data: results }), 200, request)
 }
 async function handleDbCentroCostoEstructuraSync(request, env) {
@@ -1544,8 +1964,8 @@ async function handleDbCentroCostoEstructuraSync(request, env) {
   const filas = Array.isArray(body?.filas) ? body.filas.filter(f => f && f.codigo) : []
   const now = ecuadorNowISO()
   const batch = []
-  if (body?.reemplazar) batch.push(env.db.prepare('DELETE FROM centro_costo_estructura'))
-  const stmt = env.db.prepare(
+  if (body?.reemplazar) batch.push(env.sap.prepare('DELETE FROM centro_costo_estructura'))
+  const stmt = env.sap.prepare(
     `INSERT OR REPLACE INTO centro_costo_estructura (codigo, nombre, sociedad, area, zona, cluster, grupo, finca,
        operacion, grupo_ceco, campamentos, bloqueado, registrado, actualizado_en)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
@@ -1553,7 +1973,7 @@ async function handleDbCentroCostoEstructuraSync(request, env) {
   const t = v => (v === undefined || v === null || v === '') ? null : String(v)
   filas.forEach(f => batch.push(stmt.bind(String(f.codigo), t(f.nombre), t(f.sociedad), t(f.area), t(f.zona), t(f.cluster),
     t(f.grupo), t(f.finca), t(f.operacion), t(f.grupoCeco), t(f.campamentos), f.bloqueado ? 1 : 0, t(f.registrado), now)))
-  if (batch.length) await env.db.batch(batch)
+  if (batch.length) await env.sap.batch(batch)
   return corsResponse(JSON.stringify({ ok: true, filas: filas.length }), 200, request)
 }
 
@@ -1561,7 +1981,7 @@ async function handleDbCentroCostoEstructuraSync(request, env) {
 // POST /db/combustible-tipo-equipo -> body {nombre, tipo, usuario}; tipo vacio = se borra (vuelve al de la estructura)
 async function handleDbCombustibleTipoEquipo(request, env) {
   if (request.method === 'GET') {
-    const { results } = await env.db.prepare('SELECT * FROM combustible_tipo_equipo ORDER BY nombre').all()
+    const { results } = await env.sap.prepare('SELECT * FROM combustible_tipo_equipo ORDER BY nombre').all()
     return corsResponse(JSON.stringify({ data: results }), 200, request)
   }
   if (request.method === 'POST') {
@@ -1570,10 +1990,10 @@ async function handleDbCombustibleTipoEquipo(request, env) {
     const tipo = String(body?.tipo || '').trim()
     if (!nombre) return corsResponse('{"error":"falta nombre"}', 400, request)
     if (!tipo) {
-      await env.db.prepare('DELETE FROM combustible_tipo_equipo WHERE nombre = ?').bind(nombre).run()
+      await env.sap.prepare('DELETE FROM combustible_tipo_equipo WHERE nombre = ?').bind(nombre).run()
       return corsResponse('{"ok":true,"borrado":true}', 200, request)
     }
-    await env.db.prepare(
+    await env.sap.prepare(
       `INSERT INTO combustible_tipo_equipo (nombre, tipo, usuario, actualizado_en) VALUES (?, ?, ?, ?)
        ON CONFLICT(nombre) DO UPDATE SET tipo = excluded.tipo, usuario = excluded.usuario, actualizado_en = excluded.actualizado_en`
     ).bind(nombre, tipo, String(body.usuario || '') || null, ecuadorNowISO()).run()
@@ -2712,7 +3132,7 @@ async function handleDbHistorialHa(request, url, env) {
   const anio = url.searchParams.get('anio')
   const where = anio ? 'WHERE anio = ?' : ''
   const binds = anio ? [parseInt(anio)] : []
-  const { results } = await env.db.prepare(
+  const { results } = await env.sap.prepare(
     `SELECT codigo_sucursal, id_sucursal, anio, mes, ha, actualizado_en FROM historial_ha ${where} ORDER BY anio, mes, codigo_sucursal`
   ).bind(...binds).all()
   return corsResponse(JSON.stringify({ data: results }), 200, request)
@@ -2729,13 +3149,13 @@ async function handleDbHistorialHaSync(request, env) {
   const conflict = overwrite
     ? `ON CONFLICT(codigo_sucursal, anio, mes) DO UPDATE SET id_sucursal = excluded.id_sucursal, ha = excluded.ha, actualizado_en = excluded.actualizado_en`
     : `ON CONFLICT(codigo_sucursal, anio, mes) DO NOTHING`
-  const stmt = env.db.prepare(
+  const stmt = env.sap.prepare(
     `INSERT INTO historial_ha (codigo_sucursal, id_sucursal, anio, mes, ha, actualizado_en)
      VALUES (?, ?, ?, ?, ?, ?) ${conflict}`
   )
   const batch = filas.filter(f => f.codigoSucursal && f.anio && f.mes).map(f =>
     stmt.bind(f.codigoSucursal, f.idSucursal ?? null, f.anio, f.mes, f.ha, now))
-  if (batch.length) await env.db.batch(batch)
+  if (batch.length) await env.sap.batch(batch)
   return corsResponse(JSON.stringify({ ok: true, count: batch.length }), 200, request)
 }
 
@@ -2756,14 +3176,16 @@ async function snapshotHaMensual(env) {
   ).all()
   if (!results.length) return 0
   const nowISO = ecuadorNowISO()
-  const stmt = env.db.prepare(
+  // Lee piscinas y sucursales de env.db (arriba) y escribe en env.sap: historial_ha se mudo
+  // con las demas tablas de los dashboards de consumos.
+  const stmt = env.sap.prepare(
     `INSERT INTO historial_ha (codigo_sucursal, id_sucursal, anio, mes, ha, actualizado_en)
      VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(codigo_sucursal, anio, mes) DO UPDATE SET ha = excluded.ha, actualizado_en = excluded.actualizado_en`
   )
   const batch = results.filter(r => r.ha > 0).map(r =>
     stmt.bind(r.codigo_sucursal, r.id_sucursal, anio, mes, r.ha, nowISO))
-  if (batch.length) await env.db.batch(batch)
+  if (batch.length) await env.sap.batch(batch)
   return batch.length
 }
 
@@ -2877,7 +3299,9 @@ async function refrescarCentrosCosto(token, env) {
   const rows = activos.concat(inactivos.filter(cc => cc.code && !vistos.has(String(cc.code))))
   const ordenesPorCC = await fetchOrdenesControlPorCC(token).catch(() => ({}))
   const now = ecuadorNowISO()
-  const stmt = env.db.prepare(
+  // El catalogo se trae de la API de Data Maestra y se cachea en env.sap: centro_costo se
+  // mudo con las demas tablas de los dashboards de consumos.
+  const stmt = env.sap.prepare(
     `INSERT INTO centro_costo (codigo, nombre, codigo_sucursal, id_compania, orden_control, actualizado_en)
      VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(codigo) DO UPDATE SET
@@ -2890,7 +3314,7 @@ async function refrescarCentrosCosto(token, env) {
     return stmt.bind(String(cc.code), cc.name || null, cc.subsidiariesCode || cc.prefix || null, cc.companyId ?? null,
       ordenes.length ? ordenes.join(',') : null, now)
   })
-  if (batch.length) await env.db.batch(batch)
+  if (batch.length) await env.sap.batch(batch)
   return batch.length
 }
 
@@ -2933,7 +3357,10 @@ async function refrescoPesado(env) {
   const historia = await refrescarHistoriaCiclo(env)
   const calibracion = await recalcularCalibracion(env)
   const ordenControl = await refrescarOrdenControl(env).catch(() => 0)
-  return { ...historia, calibracion, ordenControl }
+  // Reespeja orden_ciclo en la base de SAP. /db/sap-movimientos/refrescar solo agrega las
+  // ordenes que le faltan; esto ademas recoge las que cambiaron de ciclo.
+  const ordenCiclo = env.sap ? await reespejarOrdenCiclo(env).catch(() => 0) : 0
+  return { ...historia, calibracion, ordenControl, ordenCiclo }
 }
 
 // â”€â”€ Control de Cambios â€“ D1 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -4726,15 +5153,33 @@ export default {
       return new Response(null, { status: 204, headers: getCors(origin) })
     }
 
-    // Las rutas /db/* que ESCRIBEN (sync, recalcular, refrescar-*) requieren la API key propia
-    // (header X-Api-Key) - corren desde scripts/servidores propios, nunca desde un navegador, asi
-    // que la key puede vivir ahi sin quedar expuesta. Las rutas de solo LECTURA (GET) se dejan
-    // abiertas a proposito: las consumen dashboards estaticos en el navegador (GitHub Pages) donde
-    // cualquier valor incrustado en el HTML/JS quedaria visible en DevTools de todos modos - meterle
-    // una key ahi no protege nada real, solo da una falsa sensacion de seguridad.
-if (url.pathname.startsWith('/db/') && request.method !== 'GET') {
+    // Las rutas /db/* que ESCRIBEN (sync, recalcular, refrescar-*) exigen X-Api-Key. Las de solo
+    // LECTURA (GET) se dejan abiertas a proposito: las consumen dashboards estaticos en el
+    // navegador (GitHub Pages), donde cualquier valor incrustado en el HTML quedaria visible en
+    // DevTools de todos modos; meter una key ahi no protege nada real.
+    //
+    // Hay DOS keys, y la diferencia importa:
+    //
+    //   DB_API_KEY   la de los procesos propios (extractor_mb51.py, scripts, crons). No esta
+    //                publicada en ningun lado. Abre todas las rutas de escritura.
+    //   WEB_API_KEY  la que los dashboards de GitHub Pages llevan incrustada en el HTML. Esta
+    //                publicada por fuerza - cualquiera puede leerla en DevTools o en el repo -
+    //                asi que solo abre las CUATRO rutas de RUTAS_WEB, que es lo unico que esos
+    //                dashboards escriben. Ni mas.
+    //
+    // Antes habia una sola key para las dos cosas y estaba en el HTML publico: quien la leyera
+    // podia lanzar refrescar-pesado, reescribir ciclos o meter filas en sap_movimientos.
+    const RUTAS_WEB = new Set([
+      '/db/centro-costo-estructura/sync',   // subir el Excel KS13
+      '/db/centro-costo-reparto',           // reparto de un centro de costo entre campamentos
+      '/db/combustible-tipo-equipo',        // tipo de equipo, correccion manual
+      '/db/historial-ha/sync'               // Ha manuales por sucursal
+    ])
+    if (url.pathname.startsWith('/db/') && request.method !== 'GET') {
       const key = request.headers.get('X-Api-Key') || ''
-      if (!env.DB_API_KEY || key !== env.DB_API_KEY) {
+      const okInterna = Boolean(env.DB_API_KEY)  && key === env.DB_API_KEY
+      const okWeb     = Boolean(env.WEB_API_KEY) && key === env.WEB_API_KEY && RUTAS_WEB.has(url.pathname)
+      if (!okInterna && !okWeb) {
         return corsResponse('{"error":"no autorizado"}', 401, request)
       }
     }
@@ -4830,59 +5275,89 @@ if (url.pathname.startsWith('/db/') && request.method !== 'GET') {
       return handleDbOrdenControlSync(request, env)
     }
 
-    if (url.pathname === '/db/consumo-balanceado' && env.db) {
+    // Estas rutas leen y escriben en env.sap (base naturisa-sap-movimientos), no en
+    // env.db: la guarda tiene que mirar el binding que de verdad usan, o un despliegue
+    // sin ese binding responderia 500 en vez de 404.
+    if (url.pathname === '/db/consumo-balanceado' && env.sap) {
       return handleDbConsumoBalanceado(request, url, env)
     }
 
-    if (url.pathname === '/db/consumo-balanceado/sync' && env.db) {
+    if (url.pathname === '/db/consumo-balanceado/sync' && env.sap) {
       return handleDbConsumoBalanceadoSync(request, env)
     }
 
-    if (url.pathname === '/db/consumo-insumos' && env.db) {
+    if (url.pathname === '/db/consumo-insumos' && env.sap) {
       return handleDbConsumoInsumos(request, url, env)
     }
 
-    if (url.pathname === '/db/tendencias' && env.db) {
+    // Tendencias cruza las dos bases: ciclos e historial_ha de env.db, consumo_insumos
+    // de env.sap. Por eso exige las dos.
+    if (url.pathname === '/db/tendencias' && env.db && env.sap) {
       return handleDbTendencias(request, url, env)
     }
 
-    if (url.pathname === '/db/consumo-insumos/sync' && env.db) {
+    if (url.pathname === '/db/consumo-insumos/sync' && env.sap) {
       return handleDbConsumoInsumosSync(request, env)
     }
 
-    if (url.pathname === '/db/centro-costo' && env.db) {
+    // Tablas de los dashboards de consumos: viven en env.sap desde el 2026-12-11. La guarda
+    // tiene que mirar el binding que de verdad usan, o un despliegue sin ese binding
+    // responderia 500 en vez de 404.
+    if (url.pathname === '/db/centro-costo' && env.sap) {
       return handleDbCentroCosto(request, env)
     }
 
-    if (url.pathname === '/db/centro-costo-reparto' && env.db) {
+    if (url.pathname === '/db/centro-costo-reparto' && env.sap) {
       return handleDbCentroCostoReparto(request, env)
     }
 
-    if (url.pathname === '/db/combustible-tipo-equipo' && env.db) {
+    if (url.pathname === '/db/combustible-tipo-equipo' && env.sap) {
       return handleDbCombustibleTipoEquipo(request, env)
     }
 
-    if (url.pathname === '/db/centro-costo-estructura' && env.db) {
+    if (url.pathname === '/db/centro-costo-estructura' && env.sap) {
       return handleDbCentroCostoEstructura(request, env)
     }
 
-    if (url.pathname === '/db/centro-costo-estructura/sync' && env.db) {
+    if (url.pathname === '/db/centro-costo-estructura/sync' && env.sap) {
       return handleDbCentroCostoEstructuraSync(request, env)
     }
 
-    if (url.pathname === '/db/consumo-combustible' && env.db) {
+    if (url.pathname === '/db/consumo-combustible' && env.sap) {
       return handleDbConsumoCombustible(request, url, env)
     }
 
-    if (url.pathname === '/db/consumo-combustible/sync' && env.db) {
+    if (url.pathname === '/db/consumo-combustible/sync' && env.sap) {
       return handleDbConsumoCombustibleSync(request, env)
     }
 
-    if (url.pathname === '/db/historial-ha' && env.db) {
+    if (url.pathname === '/db/sap-movimientos' && env.sap) {
+      return handleDbSapMovimientos(request, url, env)
+    }
+
+    if (url.pathname === '/db/sap-movimientos/conteo' && env.sap) {
+      return handleDbSapMovimientosConteo(request, url, env)
+    }
+
+    if (url.pathname === '/db/sap-movimientos/control' && env.sap) {
+      return handleDbSapMovimientosControl(request, env)
+    }
+
+    if (url.pathname === '/db/sap-movimientos/sync' && env.sap) {
+      return handleDbSapMovimientosSync(request, env)
+    }
+
+    // Rederiva consumo_insumos y consumo_combustible desde sap_movimientos. Necesita las dos
+    // bases: el id_ciclo de los insumos sale de orden_control, que vive en env.db.
+    if (url.pathname === '/db/sap-movimientos/refrescar' && env.db && env.sap) {
+      return handleDbSapMovimientosRefrescar(request, env)
+    }
+
+    if (url.pathname === '/db/historial-ha' && env.sap) {
       return handleDbHistorialHa(request, url, env)
     }
 
-    if (url.pathname === '/db/historial-ha/sync' && env.db) {
+    if (url.pathname === '/db/historial-ha/sync' && env.sap) {
       return handleDbHistorialHaSync(request, env)
     }
 

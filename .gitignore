@@ -25,3 +25,9 @@ build/
 # Respaldos locales de cupos de diesel (datos, no codigo)
 cupos-diesel/respaldo-*.json
 cloudflare-worker/respaldos/
+
+# Exportaciones .sql previas a las mudanzas de D1 (2026-12-11). Son DATOS, no codigo:
+# 250 MB con importes, pedidos de compra y consumos. Dos de los archivos pasan del limite
+# de 100 MB por fichero de GitHub, y nada de esto tiene por que salir de la maquina.
+cloudflare-worker/respaldo_migracion/
+cloudflare-worker/respaldo_migracion2/
