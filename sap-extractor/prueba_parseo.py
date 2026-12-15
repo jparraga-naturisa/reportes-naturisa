@@ -350,4 +350,48 @@ if FALLOS:
     for f in FALLOS:
         print("  - " + f)
     sys.exit(1)
+# --------------------------------------------------------------------------------------
+# La guarda contra extracciones incompletas
+# --------------------------------------------------------------------------------------
+# Se prueba sustituyendo contar_en_d1 por una funcion de mentira: lo que importa aqui es
+# la decision, no la llamada HTTP.
+
+_real_contar = ex.contar_en_d1
+_d = dt.date(2026, 12, 13)
+
+def _con_d1(n_d1, n_sap, **extra_cfg):
+    cfg = {"umbral_merma": 0.5, "minimo_para_comparar": 50}
+    cfg.update(extra_cfg)
+    ex.contar_en_d1 = lambda *a, **k: n_d1
+    try:
+        return ex.extraccion_creible(cfg, [None] * n_sap, _d, _d)
+    finally:
+        ex.contar_en_d1 = _real_contar
+
+# El caso real que motivo todo esto: 11 movimientos donde D1 ya tenia 2.627.
+try:
+    _con_d1(2627, 11)
+    raise AssertionError("la guarda dejo pasar una extraccion de 11 contra 2627 en D1")
+except SystemExit as e:
+    assert "sospechosamente pobre" in str(e)
+
+# Una corrida normal: SAP trae lo mismo o algo mas que lo ya cargado.
+assert _con_d1(2627, 2627) is True
+assert _con_d1(2627, 4445) is True
+
+# Justo en el limite del umbral no debe saltar.
+assert _con_d1(1000, 500) is True
+try:
+    _con_d1(1000, 499)
+    raise AssertionError("la guarda no salto por debajo del umbral")
+except SystemExit:
+    pass
+
+# Sin una base razonable con que comparar, la prueba no opina.
+assert _con_d1(10, 1) is True        # D1 por debajo de minimo_para_comparar
+assert _con_d1(None, 1) is True      # no se pudo preguntar a D1
+assert _con_d1(2627, 11, umbral_merma=0) is True   # desactivada a mano
+
+print("OK: la guarda contra extracciones incompletas se comporta como debe.")
+
 print("OK: todas las comprobaciones de parseo pasaron.")

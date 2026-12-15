@@ -29,5 +29,8 @@
   "dias_por_tramo": 10,
   "omitir_sin_almacen": true,
   "_omitir_sin_almacen": "true = no se cargan los movimientos sin almacen (compras de servicio: no tocan bodega). ~15% de las filas.",
-  "refrescar_dias_atras": 45
+  "refrescar_dias_atras": 45,
+  "umbral_merma": 0.5,
+  "minimo_para_comparar": 50,
+  "dias_diario": 3
 }

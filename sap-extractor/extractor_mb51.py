@@ -91,6 +91,14 @@ CONFIG_DEF = {
     "reintentos_http": 3,
     "espera_sap": 600,                 # segundos maximos esperando que MB51 termine
     "refrescar_dias_atras": 45,
+    # Guarda contra extracciones incompletas: si MB51 devuelve menos de esta fraccion de
+    # lo que D1 ya tiene del mismo rango, la corrida se corta. 0 la desactiva.
+    "umbral_merma": 0.5,
+    "minimo_para_comparar": 50,
+    # Dias hacia atras de la corrida diaria. Mas de uno a proposito: con el envio
+    # incremental repetir un dia ya cargado no cuesta casi nada, y en cambio un dia que
+    # salio pobre se vuelve a barrer solo en los siguientes.
+    "dias_diario": 3,
     "conservar_raw_dias": 90,
 }
 
@@ -509,19 +517,180 @@ def forzar_opciones_pantalla(sesion, cfg):
         for ident in CAMPOS["base_datos"]:
             control = obtener(sesion, ident)
             if control is not None:
+                # Antes esto era "if not control.selected: ..." dentro de un try con
+                # except: pass. Dos fallos en una: solo escribia cuando le parecia que
+                # hacia falta, y si leer o escribir fallaba no quedaba ni rastro. Si este
+                # check queda desmarcado MB51 no consulta la base y devuelve un pu\u00f1ado de
+                # filas, que desde fuera se ve igual que "ese dia hubo poco movimiento".
+                # Ahora se marca siempre y se verifica que quedo marcado.
                 try:
-                    if not control.selected:
-                        control.selected = True
-                        log.info("'Base de datos' estaba desmarcado: se marco.")
-                except Exception:
-                    pass
+                    control.Selected = True
+                except Exception as e:
+                    log.error("No pude marcar 'Base de datos' (%s). MB51 va a devolver "
+                              "una fraccion de los datos.", e)
+                    break
+                try:
+                    if not control.Selected:
+                        raise SystemExit(
+                            "'Base de datos' no se quedo marcado en la pantalla de MB51. "
+                            "Sin ese check el informe no consulta la base y devuelve solo "
+                            "unas pocas filas: se corta aqui en vez de cargar datos a medias.")
+                except SystemExit:
+                    raise
+                except Exception as e:
+                    log.warning("No pude releer 'Base de datos' (%s); sigo, pero vigila el "
+                                "numero de filas de esta corrida.", e)
                 break
+        else:
+            log.warning("No encontre el check 'Base de datos' en esta pantalla.")
+
+
+def volcar_restricciones(sesion):
+    """Registra en el log TODA restriccion puesta en la pantalla de seleccion.
+
+    Existe por una corrida que devolvio 11 movimientos donde habia 4.019: el log no
+    guardaba con que criterios se habia ejecutado MB51, asi que reconstruirlo despues
+    fue adivinar. Ahora cada corrida deja por escrito con que pidio los datos."""
+    puestos = []
+    for etiqueta, bases in (("fecha desde", "BUDAT-LOW"), ("fecha hasta", "BUDAT-HIGH"),
+                            ("material", "MATNR-LOW"), ("centro", "WERKS-LOW"),
+                            ("almacen", "LGORT-LOW"), ("clase mov.", "BWART-LOW"),
+                            ("lote", "CHARG-LOW"), ("proveedor", "LIFNR-LOW"),
+                            ("usuario", "USNAM-LOW"), ("documento", "MBLNR-LOW"),
+                            ("layout", "ALV_DEF")):
+        for pre in ("ctxt", "txt"):
+            control = obtener(sesion, "wnd[0]/usr/%s%s" % (pre, bases))
+            if control is None:
+                continue
+            try:
+                v = (control.Text or "").strip()
+            except Exception:
+                v = ""
+            if v:
+                puestos.append("%s=%s" % (etiqueta, v))
+            break
+    # Un rango tecleado a mano vive en los campos -LOW/-HIGH y limpiar_seleccion() lo
+    # borra. Pero un filtro cargado por la ventana de seleccion multiple puede no dejar
+    # rastro en esos campos: SAP solo lo delata cambiando el icono del botoncito que hay
+    # al final de la fila. Aqui no se toca nada, solo se mira, para que si algun dia una
+    # corrida vuelve a salir corta quede escrito por que.
+    activos = []
+
+    def mirar_botones(nodo):
+        try:
+            hijos = nodo.Children
+        except Exception:
+            return
+        for i in range(hijos.Count):
+            try:
+                hijo = hijos.ElementAt(i)
+                tipo = hijo.Type
+            except Exception:
+                continue
+            if tipo == "GuiButton":
+                try:
+                    icono = hijo.IconName or ""
+                    nombre = hijo.Id.rsplit("/", 1)[-1]
+                except Exception:
+                    continue
+                # El icono verde/relleno significa "esta seleccion tiene entradas".
+                if "VALU_PUSH" in nombre and icono and "ICON_SELECTION" not in icono.upper() \
+                        and "ENTER_MORE" not in icono.upper():
+                    activos.append("%s[%s]" % (nombre, icono))
+            else:
+                mirar_botones(hijo)
+
+    raiz = obtener(sesion, "wnd[0]/usr")
+    if raiz is not None:
+        try:
+            mirar_botones(raiz)
+        except Exception:
+            pass
+    if activos:
+        log.warning("Hay selecciones multiples con entradas en la pantalla de MB51: %s. "
+                    "Si esta corrida sale corta, es por ahi.", ", ".join(activos))
+
+    log.info("MB51 se ejecuta con: %s", ", ".join(puestos) if puestos else "(sin restricciones)")
+
+
+def limpiar_seleccion(sesion, conservar):
+    """Vacia TODO campo de seleccion de la pantalla salvo los de 'conservar'.
+
+    Esta es la causa de las corridas incompletas del 12 y el 14 de diciembre de 2026. El
+    export de esas dos corridas traia solo materiales entre 10000015 y 10000096, cuando
+    un dia normal mueve 1.309 materiales distintos repartidos de 10000015 a 20000302:
+    la firma inconfundible de un rango de material puesto en la pantalla.
+
+    De donde salia: el vigilante no abre SAP, se cuelga del que ya esta abierto y pide un
+    modo nuevo. Un modo nuevo hereda la memoria de parametros del usuario (los valores
+    SET/GET y los 'datos fijos'), asi que si esa persona habia estado consultando MB51
+    con un filtro de material, ese filtro reaparecia solo en la pantalla del extractor.
+    Lo de antes escribia las fechas encima pero no tocaba ningun otro campo, asi que el
+    filtro heredado sobrevivia y MB51 devolvia un pedacito de la realidad. Sin error, sin
+    popup y con subtotales: indistinguible de un dia flojo.
+
+    Por eso aqui no se limpia una lista de campos conocidos, sino todo lo que parezca un
+    campo de seleccion: cualquier filtro que no ponga el extractor es, por definicion,
+    heredado."""
+    limpiados = []
+
+    def recorrer(nodo):
+        try:
+            hijos = nodo.Children
+        except Exception:
+            return
+        for i in range(hijos.Count):
+            try:
+                hijo = hijos.ElementAt(i)
+            except Exception:
+                continue
+            try:
+                tipo, ident = hijo.Type, hijo.Id
+            except Exception:
+                continue
+            if tipo in ("GuiTextField", "GuiCTextField"):
+                corto = ident.rsplit("/", 1)[-1]
+                # Los campos de un rango de seleccion siempre terminan en -LOW o -HIGH.
+                if ("-LOW" in corto or "-HIGH" in corto) and corto not in conservar:
+                    try:
+                        if (hijo.Text or "").strip():
+                            limpiados.append("%s=%s" % (corto, hijo.Text.strip()))
+                            hijo.Text = ""
+                    except Exception:
+                        pass
+            else:
+                recorrer(hijo)
+
+    raiz = obtener(sesion, "wnd[0]/usr")
+    if raiz is None:
+        return
+    recorrer(raiz)
+    if limpiados:
+        log.warning("Se limpiaron filtros que venian puestos en la pantalla de MB51 y que "
+                    "el extractor no pidio: %s. Vienen de la memoria de parametros del "
+                    "usuario de SAP; sin limpiarlos la extraccion sale incompleta.",
+                    ", ".join(limpiados))
 
 
 def llenar_seleccion(sesion, cfg, desde, hasta):
     # Primero confirmar DONDE estamos; recien despues culpar a los IDs.
     verificar_pantalla_seleccion(sesion, cfg)
     forzar_opciones_pantalla(sesion, cfg)
+
+    # Antes de escribir nada: dejar la pantalla sin un solo filtro ajeno. Los unicos
+    # campos que se respetan son los que el extractor esta a punto de poner el mismo.
+    # Solo el nombre corto del control: SAP devuelve Id absolutos
+    # (/app/con[0]/ses[0]/wnd[0]/usr/ctxtBUDAT-LOW) y CAMPOS los guarda relativos.
+    def corto_de(ident):
+        return ident.rsplit("/", 1)[-1]
+
+    claves = ["fecha_desde", "fecha_hasta"]
+    if cfg.get("centros"):
+        claves.append("centro")
+    if cfg.get("clases_movimiento"):
+        claves.append("clase_mov")
+    conservar = {corto_de(i) for k in claves for i in CAMPOS[k]}
+    limpiar_seleccion(sesion, conservar)
     fmt = cfg["formato_fecha_sap"]
     poner_primero(sesion, CAMPOS["fecha_desde"], desde.strftime(fmt), True, "fecha contab. desde")
     poner_primero(sesion, CAMPOS["fecha_hasta"], hasta.strftime(fmt), True, "fecha contab. hasta")
@@ -588,6 +757,7 @@ def cargar_seleccion_multiple(sesion, candidatos, valores, etiqueta):
 
 
 def ejecutar(sesion, espera_max):
+    volcar_restricciones(sesion)
     sesion.findById("wnd[0]").sendVKey(8)   # F8
     inicio = time.time()
     while time.time() - inicio < espera_max:
@@ -606,6 +776,14 @@ def ejecutar(sesion, espera_max):
                     pass
             return False
         if hay_resultados(sesion):
+            # La barra de estado es donde SAP anuncia cuantos registros selecciono y
+            # tambien donde avisa si trunco la seleccion. Antes solo se leia cuando algo
+            # fallaba, asi que de las corridas que devolvieron datos a medias no quedo
+            # ni una pista. Ahora se registra siempre.
+            tardo = time.time() - inicio
+            barra = leer_barra_estado(sesion).strip()
+            log.info("MB51 termino en %.1f s. Barra de estado: %s",
+                     tardo, barra if barra else "(vacia)")
             return True
     log.error("MB51 no devolvio resultados en %d s.", espera_max)
     return False
@@ -1489,6 +1667,36 @@ def procesar_tramo(sesion, cfg, desde, hasta):
     return filas
 
 
+def extraccion_creible(cfg, filas, ini, fin):
+    """Decide si lo que MB51 acaba de devolver es creible, comparando con lo que D1 ya tiene.
+
+    Por que existe: el 12 y el 14 de diciembre de 2026 MB51 devolvio 22 y 11 movimientos
+    para rangos donde habia 4.019. No dio ningun error: el informe se ejecuto, exporto un
+    archivo bien formado (con subtotales y total general) y el extractor lo subio tan
+    tranquilo. El agujero solo se noto por los tableros.
+
+    La comparacion es valida porque en SAP un documento de material no se borra: una
+    anulacion es un documento nuevo. Para un rango de fechas ya cerrado, el numero de
+    movimientos solo puede crecer. Que baje mucho no es un dia flojo: es una extraccion
+    incompleta."""
+    umbral = float(cfg.get("umbral_merma") or 0)
+    if umbral <= 0:
+        return True
+    en_d1 = contar_en_d1(cfg, ini, fin)
+    if en_d1 is None or en_d1 < int(cfg.get("minimo_para_comparar") or 50):
+        # Sin una base razonable con que comparar, esta prueba no dice nada.
+        return True
+    if len(filas) >= en_d1 * umbral:
+        return True
+    raise SystemExit(
+        "Extraccion sospechosamente pobre para %s..%s: MB51 devolvio %d movimientos "
+        "pero D1 ya tiene %d de ese mismo rango. Como un documento de material nunca se "
+        "borra, esa caida no puede ser real: lo mas probable es que el informe se haya "
+        "ejecutado mal (por ejemplo sin el check 'Base de datos'). No se envia nada ni se "
+        "rederivan los consumos, para no dejar los tableros a medias. Revisa el archivo "
+        "en raw/ y vuelve a correr." % (ini, fin, len(filas), en_d1))
+
+
 def main():
     ap = argparse.ArgumentParser(description="Extractor MB51 de SAP ECC hacia D1.")
     ap.add_argument("--desde", help="fecha inicial YYYY-MM-DD")
@@ -1539,10 +1747,12 @@ def main():
         # MB51 de un solo tiron se pasa del tiempo de dialogo.
         args.inicial = True
     elif args.diario:
-        # Ayer y hoy. Ayer tambien, porque lo contabilizado a ultima hora puede entrar
-        # despues de que corrio la tarea, y porque el incremental hace que repetirlo no
-        # cueste casi nada.
-        desde, hasta = hoy - dt.timedelta(days=1), hoy
+        # Varios dias hacia atras, no solo ayer. Tres razones: lo contabilizado a ultima
+        # hora puede entrar despues de que corrio la tarea; el envio incremental hace que
+        # repetir un dia ya cargado cueste casi nada; y si una corrida sale pobre, las
+        # siguientes vuelven a pasar por ese dia y lo completan solas.
+        atras = max(1, int(cfg.get("dias_diario") or 1))
+        desde, hasta = hoy - dt.timedelta(days=atras), hoy
     elif args.desde:
         desde = dt.date.fromisoformat(args.desde)
         hasta = dt.date.fromisoformat(args.hasta) if args.hasta else hoy
@@ -1606,6 +1816,8 @@ def main():
             filas = procesar_tramo(sesion, cfg, ini, fin)
             if not filas:
                 continue
+            if not args.sin_enviar:
+                extraccion_creible(cfg, filas, ini, fin)
             if args.sin_enviar:
                 log.info("--sin-enviar: %d filas quedan solo en raw/.", len(filas))
                 continue

@@ -587,6 +587,67 @@ desde la GUI para agregar un sinónimo, no va a funcionar.
 
 ---
 
+## 12-bis. La extracción incompleta de diciembre 2026, y las tres defensas
+
+El 12 y el 14 de diciembre de 2026 el extractor subió 22 y 11 movimientos a rangos
+donde había más de 4.000. No falló nada: MB51 se ejecutó, exportó un archivo bien
+formado —con subtotales por fecha y total general— y el extractor lo procesó tan
+tranquilo. El agujero solo se notó porque los tableros se vaciaron.
+
+**Qué pasaba.** Los exports rotos traían solo materiales entre 10000015 y 10000096. Un
+día normal mueve 1.309 materiales distintos, de 10000015 a 20000302. Eso es la firma de
+un rango de material puesto en la pantalla de selección.
+
+De dónde salía ese rango: el vigilante no abre SAP, se cuelga del que ya está abierto y
+pide un modo nuevo. **Un modo nuevo hereda la memoria de parámetros del usuario** (los
+valores SET/GET y los «datos fijos»). Si quien estaba en esa sesión había consultado
+MB51 con un filtro de material, el filtro reaparecía solo en la pantalla del extractor.
+Y `llenar_seleccion` escribía las fechas encima pero no tocaba ningún otro campo, así
+que el filtro heredado sobrevivía al F8.
+
+Por eso cuesta tanto verlo: no hay error, no hay popup, el archivo está bien formado y
+el resultado es indistinguible de un día flojo.
+
+**Las tres defensas, en orden de cuándo actúan:**
+
+| | Qué hace | Dónde |
+|---|---|---|
+| 1. Limpiar | Vacía **todo** campo `-LOW`/`-HIGH` de la pantalla antes de escribir nada | `limpiar_seleccion()` |
+| 2. Dejar constancia | Registra con qué criterios se ejecutó MB51, cuánto tardó y qué dijo la barra de estado | `volcar_restricciones()`, `ejecutar()` |
+| 3. No dar por buena una extracción pobre | Si MB51 devuelve menos de la mitad de lo que D1 ya tiene del mismo rango, corta sin enviar ni rederivar | `extraccion_creible()` |
+
+La tercera es la que de verdad protege, porque no depende de haber acertado con la
+causa: **cualquier** extracción incompleta, venga de donde venga, la detiene.
+
+Se apoya en un hecho de SAP: un documento de material no se borra nunca —una anulación
+es un documento nuevo—, así que para un rango de fechas el número de movimientos solo
+puede crecer. Que baje no es un día flojo, es una extracción rota.
+
+Cuando salta, el extractor termina con código distinto de cero, así que **el vigilante
+no marca el día como hecho y lo vuelve a intentar**. Antes, una corrida pobre se daba
+por buena y ese día quedaba incompleto para siempre.
+
+Se gradúa en `config.json`:
+
+```json
+"umbral_merma": 0.5,          // 0 la desactiva
+"minimo_para_comparar": 50,   // por debajo de esto D1 no es base suficiente
+"dias_diario": 3              // la corrida diaria barre 3 días hacia atrás
+```
+
+`dias_diario` es la cuarta defensa, la más barata: con el envío incremental repetir un
+día ya cargado no cuesta casi nada, y en cambio un día que salió pobre se vuelve a
+barrer solo en las corridas siguientes. Antes la ventana era de un día y un día malo no
+se revisaba nunca más.
+
+**Si vuelve a pasar**, el log ya trae la evidencia: busca la línea
+`MB51 se ejecuta con:` de esa corrida. Si aparece un filtro que no pusiste tú, era
+memoria de parámetros heredada. Y si aparece `Hay selecciones múltiples con entradas`,
+el filtro entró por la ventanita de selección múltiple, que es el único caso que la
+limpieza de campos no alcanza a borrar.
+
+---
+
 ## 13. Cuando se rompa
 
 Va a romperse alguna vez; GUI Scripting es así. Por orden de probabilidad:
@@ -599,6 +660,19 @@ Va a romperse alguna vez; GUI Scripting es así. Por orden de probabilidad:
 | "El layout de MB51 no trae ..." | alguien editó la variante y le quitó Doc.material o Pos. |
 | Una columna llega vacía | el log dice `Columnas del layout que no se cargan: ...` → añade el sinónimo, o fuérzala con `columnas` |
 | La corrida se queda colgada | volvieron a marcar las notificaciones de scripting |
+| "Extracción sospechosamente pobre" | MB51 devolvió una fracción de los datos: ver §12-bis |
+
+Tres scripts de diagnóstico, todos de solo lectura: abren SAP, miran y no tocan nada.
+
+```bat
+python extractor_mb51.py --inspeccionar   :: IDs de los controles de la pantalla
+python diagnostico_seleccion.py           :: QUE filtros hay puestos ahora mismo
+python diagnostico_grid.py                :: tipo real del objeto de la lista
+python diagnostico_layout.py              :: estructura del diálogo de disposición
+```
+
+`diagnostico_seleccion.py` es el primero que hay que correr si una extracción sale
+corta: vuelca todo campo con valor de la pantalla de selección de MB51.
 
 Los archivos crudos quedan en `raw\` 90 días (`conservar_raw_dias`). Son lo que permite
 responder "¿por qué cambió este número?" sin volver a entrar a SAP.
