@@ -637,9 +637,10 @@ def limpiar_seleccion(sesion, conservar):
     def recorrer(nodo):
         try:
             hijos = nodo.Children
+            cuantos = hijos.Count
         except Exception:
             return
-        for i in range(hijos.Count):
+        for i in range(cuantos):
             try:
                 hijo = hijos.ElementAt(i)
             except Exception:
@@ -690,7 +691,12 @@ def llenar_seleccion(sesion, cfg, desde, hasta):
     if cfg.get("clases_movimiento"):
         claves.append("clase_mov")
     conservar = {corto_de(i) for k in claves for i in CAMPOS[k]}
-    limpiar_seleccion(sesion, conservar)
+    try:
+        limpiar_seleccion(sesion, conservar)
+    except Exception as e:
+        # Limpiar es una precaucion, no el trabajo. Si falla se sigue: la guarda de
+        # merma de extraccion_creible() cubre igual el caso de una extraccion a medias.
+        log.warning("No pude limpiar la pantalla de seleccion (%s); sigo.", e)
     fmt = cfg["formato_fecha_sap"]
     poner_primero(sesion, CAMPOS["fecha_desde"], desde.strftime(fmt), True, "fecha contab. desde")
     poner_primero(sesion, CAMPOS["fecha_hasta"], hasta.strftime(fmt), True, "fecha contab. hasta")
@@ -757,7 +763,10 @@ def cargar_seleccion_multiple(sesion, candidatos, valores, etiqueta):
 
 
 def ejecutar(sesion, espera_max):
-    volcar_restricciones(sesion)
+    try:
+        volcar_restricciones(sesion)
+    except Exception as e:
+        log.warning("No pude registrar los criterios de la pantalla (%s); sigo.", e)
     sesion.findById("wnd[0]").sendVKey(8)   # F8
     inicio = time.time()
     while time.time() - inicio < espera_max:
