@@ -1,0 +1,8 @@
+# Cache de AP1. "ciclos" solo pasa de 180 MB: muy por encima del limite duro de
+# 100 MB por fichero de GitHub. Se regenera solo con el primer barrido.
+cache/
+
+# Reportes generados (HTML y xlsx por dia). Son salida, no codigo.
+reportes/
+
+__pycache__/
