@@ -648,6 +648,83 @@ limpieza de campos no alcanza a borrar.
 
 ---
 
+## 12-ter. Cuadrar el balanceado contra AP1: validadores y dashboard
+
+Tres herramientas, que se apoyan una en otra. Todas leen **D1**, no SAP: comprueban que lo
+que está cargado cuadra, no vuelven a extraer.
+
+```bat
+python validar_d1_vs_ap1.py --desde 2026-11-01
+```
+
+Compara `sap_movimientos`, `consumo_insumos` y `consumo_combustible` de D1 contra los
+export de MB51, fila a fila por `documento + ejercicio + posición` y los 17 campos del
+layout. Lo que de verdad vale: **rederiva los consumos por su cuenta**, reimplementando
+las reglas del worker en vez de preguntárselas. Si las dos implementaciones dan el mismo
+número, el error tendría que estar en las dos a la vez. Con `--extraer` baja de MB51 en el
+momento y compara contra SAP en vivo, sin escribir en D1.
+
+```bat
+python validar_balanceado_sap.py --desde 2026-11-01
+python validar_balanceado_sap.py --desde 2026-11-01 --solo-diferencias
+```
+
+El cruce del consumo de alimento. AP1 lo registra por **ciclo**; SAP lo descarga contra una
+**orden de control**; el puente es la tabla `orden_control`:
+
+```
+consumo_balanceado (AP1)   id_ciclo + fecha + id_producto  ->  kilogramos
+orden_control (puente)     orden_control -> id_ciclo, sucursal, piscina
+balanceado_tipos (puente)  id_producto   -> codigo_sap
+sap_movimientos (SAP)      orden + material + fecha        ->  cantidad
+```
+
+**La fecha que se compara no es la contable.** Es la del texto de cabecera
+`AP1 Bal dd/mm/aaaa`, que es el día en que de verdad se alimentó. Comprobado: los 43.920
+movimientos 261/262 la traen, y por fecha contable salían 69 descuadres que no existían.
+
+Separa cuatro cosas que no se arreglan en el mismo sitio, y por eso **no deben sumarse**:
+
+| Estado | Qué es | Dónde se arregla |
+|---|---|---|
+| `FALTA EN SAP` | AP1 alimentó, SAP no tiene nada | reproceso del posteo AP1→SAP |
+| `DIFIERE` | los dos lo tienen, distinta cantidad | reproceso del posteo |
+| `SIN ORDEN DE CONTROL` | el ciclo no tiene orden: no se puede cruzar | completar `orden_control` |
+| `DIA SIN BAJAR A D1` | ese día no se extrajo de SAP | volver a correr el extractor |
+
+El último estado existe por una razón concreta, y es la trampa de todo esto: SAP contabiliza
+el consumo del día D a las **23:40 del D+1**, mientras la bajada corre a mediodía con una
+ventana de `dias_diario` días. Si ningún barrido vuelve a leer esa fecha contable, el día
+entero se queda fuera de D1 **para siempre**, y aparece como miles de faltantes que tapan
+los de verdad. Pasó con el 10 y el 16 de diciembre de 2026: 1.114.575 kg que parecían
+alimento sin contabilizar y solo eran datos sin bajar.
+
+```bat
+python dashboard_balanceado.py --cache --abrir
+```
+
+Genera `validaciones\dashboard_balanceado.html`: **un solo archivo, con los datos dentro**.
+No necesita red ni servidor, se puede copiar por correo y se abre con doble clic. Cinco
+vistas, y una barra de filtros única que las alcanza a todas:
+
+- **Cuadre** — kilos de AP1 contra kilos de SAP, y el reparto de la diferencia por motivo.
+- **Por finca** — ordenado de peor a mejor; marca la finca *cortada*, la que dejó de recibir
+  posteo antes que el resto.
+- **Finca × día** — un cuadro por finca y día. Es la vista que delata las noches sin posteo.
+  El color dice **lo peor** que pasó ese día en esa finca: un cuadro rojo significa que al
+  menos una piscina quedó sin contabilizar, no que la finca entera lo esté.
+- **Por piscina** — el detalle día-piscina, ordenado por tamaño de la diferencia, con CSV.
+- **Qué reclamar** — las listas ya cocinadas para pedir el reproceso.
+
+`--cache` reusa lo descargado en `estado\cache_balanceado\`; sin él vuelve a bajar las
+1.508 piscinas de AP1 (unos minutos). El HTML es plantilla aparte, `plantilla_dashboard.html`:
+el `.py` solo le inyecta el JSON. **No se toca el HTML generado**, se toca la plantilla.
+
+Una advertencia sobre el *último día*: el dashboard muestra el **último día ya contabilizado
+en SAP** en la cabecera, y es contra ese día —no contra hoy— contra el que hay que leer
+cualquier faltante. Los uno o dos días más recientes están vacíos para **todas** las fincas
+y no significan nada.
+
 ## 13. Cuando se rompa
 
 Va a romperse alguna vez; GUI Scripting es así. Por orden de probabilidad:

@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Sin esto, el navegador convierte cifras como 11.675 en enlaces de telefono. -->
+<meta name="format-detection" content="telephone=no,date=no,address=no">
+<title>Cuadre de balanceado · AP1 vs SAP</title>
+<style>
+:root{
+  color-scheme: light;
+  --surface:#ffffff; --plane:#f9f9f9; --ink:#191919; --ink2:#666666;
+  --grid:#e7e7e7; --axis:#c2c2c2; --borde:rgba(11,11,11,0.10);
+  --s1:#257de0; --s2:#f47230;
+  --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d;
+  --wash:rgba(37,125,224,0.07);
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --surface:#191919; --plane:#0b0b0b; --ink:#efefef; --ink2:#9c9c9c;
+    --grid:#303030; --axis:#474747; --borde:rgba(255,255,255,0.10);
+    --s1:#338ced; --s2:#e76624;
+    --wash:rgba(51,140,237,0.12);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --surface:#191919; --plane:#0b0b0b; --ink:#efefef; --ink2:#9c9c9c;
+  --grid:#303030; --axis:#474747; --borde:rgba(255,255,255,0.10);
+  --s1:#338ced; --s2:#e76624;
+  --wash:rgba(51,140,237,0.12);
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--plane); color:var(--ink);
+  font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+.envoltura{max-width:1500px;margin:0 auto;padding:20px 22px 60px}
+
+/* ---- cabecera ---- */
+header.top{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:4px}
+h1{font-size:21px;font-weight:650;margin:0 0 3px}
+.sub{color:var(--ink2);font-size:12.5px}
+.top .der{margin-left:auto;display:flex;gap:8px;align-items:center}
+
+/* ---- botones y campos ---- */
+button,select,input{
+  font:inherit;color:var(--ink);background:var(--surface);
+  border:1px solid var(--borde);border-radius:8px;padding:6px 10px;
+}
+button{cursor:pointer}
+button:hover,select:hover,input:hover{border-color:var(--axis)}
+.fantasma{background:transparent}
+
+/* ---- pestanas ---- */
+nav.tabs{display:flex;gap:4px;margin:16px 0 14px;border-bottom:1px solid var(--borde)}
+nav.tabs button{
+  border:none;background:none;border-radius:0;padding:9px 14px;
+  color:var(--ink2);font-weight:550;border-bottom:2px solid transparent;margin-bottom:-1px;
+}
+nav.tabs button:hover{color:var(--ink)}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--s1)}
+
+/* ---- barra de filtros: una sola fila, arriba de todo lo que filtra ---- */
+.filtros{
+  display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--borde);border-radius:var(--r);
+  padding:11px 13px;margin-bottom:16px;position:sticky;top:0;z-index:30;
+}
+.campo{display:flex;flex-direction:column;gap:3px}
+.campo label{font-size:11px;color:var(--ink2);font-weight:550;letter-spacing:.01em}
+.campo input,.campo select{min-width:132px}
+.filtros .cuenta{margin-left:auto;color:var(--ink2);font-size:12.5px;padding-bottom:7px}
+
+/* ---- tarjetas ---- */
+.tarjeta{
+  background:var(--surface);border:1px solid var(--borde);border-radius:var(--r);
+  padding:16px 18px;margin-bottom:16px;
+}
+.tarjeta h2{font-size:14.5px;font-weight:600;margin:0 0 3px}
+.tarjeta .nota{color:var(--ink2);font-size:12px;margin:0 0 14px}
+
+/* ---- fila de cifras ---- */
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.cifra{background:var(--surface);border:1px solid var(--borde);border-radius:var(--r);padding:14px 16px}
+.cifra .et{font-size:11.5px;color:var(--ink2);font-weight:550;text-transform:none}
+.cifra .val{font-size:27px;font-weight:620;line-height:1.15;margin-top:5px;letter-spacing:-.01em}
+.cifra .pie{font-size:11.5px;color:var(--ink2);margin-top:3px}
+.cifra.acento{border-color:var(--s1);box-shadow:inset 3px 0 0 var(--s1)}
+
+/* ---- semaforo ---- */
+.semaforo{display:flex;gap:10px;align-items:center;padding:12px 15px;border-radius:var(--r);
+  border:1px solid var(--borde);background:var(--surface);margin-bottom:16px}
+.semaforo .punto{width:11px;height:11px;border-radius:50%;flex:none}
+.semaforo b{font-weight:600}
+.semaforo .txt{font-size:13px}
+
+/* ---- tablas ---- */
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--grid);font-size:12.8px}
+th{
+  color:var(--ink2);font-weight:600;font-size:11.5px;white-space:nowrap;
+  position:sticky;top:0;background:var(--surface);z-index:2;cursor:pointer;user-select:none;
+}
+th.noord{cursor:default}
+th:not(.noord):hover{color:var(--ink)}
+td.n,th.n{text-align:right}
+tbody tr:hover{background:var(--wash)}
+tr.clic{cursor:pointer}
+.desplaza{max-height:560px;overflow:auto;border:1px solid var(--borde);border-radius:var(--r)}
+.desplaza table{border:none}
+.vacio{padding:26px;text-align:center;color:var(--ink2)}
+
+/* ---- insignias de estado: color + glifo + palabra, nunca color solo ---- */
+.ins{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:550;white-space:nowrap}
+.ins .g{width:14px;height:14px;border-radius:4px;display:inline-grid;place-items:center;
+  font-size:9px;line-height:1;color:#fff;flex:none}
+.g-good{background:var(--good)}
+/* En el calendario, lo que cuadra pasa a un tinte suave: el muro verde tapaba justo
+   las excepciones, que es lo unico que hay que ir a mirar. */
+.celda.g-good{background:rgba(10,172,35,.16);color:var(--good)}
+:root[data-theme="dark"] .celda.g-good{background:rgba(10,172,35,.22)}
+.g-crit{background:var(--crit)}
+.g-warn{background:var(--warn);color:#0b0b0b}
+.g-serious{background:var(--serious);color:#0b0b0b}
+.g-neutro{background:var(--axis)}
+
+/* ---- barra dentro de celda ---- */
+.minibarra{height:6px;border-radius:3px;background:var(--grid);overflow:hidden;min-width:60px}
+.minibarra i{display:block;height:100%;border-radius:3px;background:var(--s1)}
+
+/* ---- barras horizontales del desglose ---- */
+.desglose{display:flex;flex-direction:column;gap:9px}
+.dg{display:grid;grid-template-columns:minmax(210px,auto) 1fr minmax(120px,auto);
+  gap:12px;align-items:center}
+.dg .pista{height:13px;background:var(--grid);border-radius:3px;overflow:hidden}
+.dg .pista i{display:block;height:100%;border-radius:3px}
+.dg .cifra2{text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px}
+.dg .cifra2 span{color:var(--ink2);font-size:11.5px}
+
+/* ---- grafico ---- */
+.grafico{position:relative}
+svg{display:block;width:100%;overflow:visible}
+.leyenda{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px;font-size:12.5px;color:var(--ink2)}
+.leyenda .it{display:flex;gap:6px;align-items:center}
+.leyenda .mu{width:14px;height:3px;border-radius:2px;flex:none}
+.globo{
+  position:absolute;pointer-events:none;opacity:0;transition:opacity .09s;
+  background:var(--surface);border:1px solid var(--borde);border-radius:8px;
+  padding:8px 10px;font-size:12px;box-shadow:0 5px 18px rgba(0,0,0,.14);z-index:20;
+  min-width:150px;font-variant-numeric:tabular-nums;
+}
+.globo .t{font-weight:600;margin-bottom:5px}
+.globo .r{display:flex;gap:10px;justify-content:space-between}
+.globo .r span:first-child{color:var(--ink2)}
+
+/* ---- calendario finca x dia ---- */
+.calwrap{overflow:auto;max-height:640px}
+table.cal{border-collapse:separate;border-spacing:2px;width:auto}
+table.cal th{background:var(--surface);padding:3px 4px;font-size:10.5px;cursor:default}
+table.cal th.fecha{writing-mode:vertical-rl;transform:rotate(180deg);height:66px;
+  font-weight:500;white-space:nowrap}
+table.cal th.finca{position:sticky;left:0;z-index:3;text-align:left;padding-right:10px;
+  font-size:12px;color:var(--ink);font-weight:600}
+table.cal td{border:none;padding:0}
+.celda{width:22px;height:22px;border-radius:4px;display:grid;place-items:center;
+  font-size:9.5px;color:#fff;cursor:pointer;line-height:1}
+.celda.oscura{color:#0b0b0b}
+.celda:hover{outline:2px solid var(--ink);outline-offset:1px}
+.celda.sindato{background:var(--grid);color:var(--ink2)}
+
+@media print{ .filtros,nav.tabs,.top .der{display:none} body{background:#fff} }
+</style>
+</head>
+<body>
+<div class="envoltura">
+
+<header class="top">
+  <div>
+    <h1>Cuadre de balanceado · AP1 PRO vs SAP</h1>
+    <div class="sub" id="subtitulo"></div>
+  </div>
+  <div class="der">
+    <button class="fantasma" id="btnTema" title="Claro / oscuro">Tema</button>
+    <button class="fantasma" id="btnCsv">Descargar CSV</button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-vista="cuadre" aria-selected="true">Cuadre</button>
+  <button role="tab" data-vista="finca" aria-selected="false">Por finca</button>
+  <button role="tab" data-vista="calendario" aria-selected="false">Finca × día</button>
+  <button role="tab" data-vista="piscina" aria-selected="false">Por piscina</button>
+  <button role="tab" data-vista="pendientes" aria-selected="false">Qué reclamar</button>
+</nav>
+
+<div class="filtros">
+  <div class="campo"><label for="fDesde">Desde</label><input type="date" id="fDesde"></div>
+  <div class="campo"><label for="fHasta">Hasta</label><input type="date" id="fHasta"></div>
+  <div class="campo"><label for="fFinca">Finca</label><select id="fFinca"></select></div>
+  <div class="campo"><label for="fEstado">Estado</label><select id="fEstado"></select></div>
+  <div class="campo"><label for="fTexto">Piscina o ciclo</label><input type="search" id="fTexto" placeholder="p. ej. 12 o GO-0033"></div>
+  <button class="fantasma" id="btnLimpiar">Limpiar</button>
+  <div class="cuenta" id="cuentaFiltro"></div>
+</div>
+
+<section id="v-cuadre"></section>
+<section id="v-finca" hidden></section>
+<section id="v-calendario" hidden></section>
+<section id="v-piscina" hidden></section>
+<section id="v-pendientes" hidden></section>
+
+</div>
+<script id="datos" type="application/json">/*__DATOS_AQUI__*/</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("datos").textContent);
+
+// Posiciones dentro de cada fila. Las filas vienen como arrays y no como objetos
+// porque son decenas de miles y asi el archivo pesa una fraccion.
+const C = {FECHA:0, SUC:1, PIS:2, CIC:3, EST:4, AP1:5, SAP:6, ORD:7, PRO:8};
+
+const META = {
+  "CUADRA":               {corto:"Cuadra",            clase:"g-good",    glifo:"\u2713"},
+  "FALTA EN SAP":         {corto:"Falta en SAP",      clase:"g-crit",    glifo:"\u2715"},
+  "DIFIERE":              {corto:"Difiere",           clase:"g-warn",    glifo:"\u2248"},
+  "SOLO EN SAP":          {corto:"Solo en SAP",       clase:"g-serious", glifo:"+"},
+  "SIN ORDEN DE CONTROL": {corto:"Sin orden",         clase:"g-neutro",  glifo:"\u25c7"},
+  "DIA SIN BAJAR A D1":   {corto:"Día sin bajar",     clase:"g-warn",    glifo:"\u2193"},
+};
+const EXPLICA = {
+  "CUADRA":               "AP1 y SAP dicen lo mismo.",
+  "FALTA EN SAP":         "AP1 alimentó y SAP no tiene nada. Hay que reprocesar el posteo.",
+  "DIFIERE":              "Los dos lo tienen, con distinta cantidad.",
+  "SOLO EN SAP":          "SAP descargó y AP1 no registra alimentación ese día.",
+  "SIN ORDEN DE CONTROL": "El ciclo no tiene orden en orden_control: no se puede cruzar. Es un hueco de mapeo, no alimento sin contabilizar.",
+  "DIA SIN BAJAR A D1":   "Ese día no se bajó de SAP a D1. No es un faltante de SAP.",
+};
+const i_CUADRA = D.estados.indexOf("CUADRA");
+const i_FALTA  = D.estados.indexOf("FALTA EN SAP");
+const i_SINORD = D.estados.indexOf("SIN ORDEN DE CONTROL");
+const i_NOBAJO = D.estados.indexOf("DIA SIN BAJAR A D1");
+
+/* ------------------------------------------------------------------ utilidades */
+const nf  = new Intl.NumberFormat("es-EC", {maximumFractionDigits:0});
+const nf1 = new Intl.NumberFormat("es-EC", {maximumFractionDigits:1});
+const kg  = n => nf.format(Math.round(n));
+const kgF = n => (n>0?"+":"") + nf.format(Math.round(n));
+const pct = n => nf1.format(n) + "%";
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const el = id => document.getElementById(id);
+const dia = f => f.slice(8,10) + "/" + f.slice(5,7);
+
+function insignia(ie){
+  const n = D.estados[ie], m = META[n];
+  return '<span class="ins" title="'+esc(EXPLICA[n])+'"><span class="g '+m.clase+'">'+
+         m.glifo+'</span>'+esc(m.corto)+'</span>';
+}
+
+/* ------------------------------------------------------------------ filtros */
+const filtro = {desde:D.desde, hasta:D.hasta, finca:"", estado:"", texto:""};
+let FILAS = [];   // filas que pasan el filtro
+
+function aplicarFiltro(){
+  const t = filtro.texto.trim().toLowerCase();
+  FILAS = D.filas.filter(r => {
+    const f = D.fechas[r[C.FECHA]];
+    if (f < filtro.desde || f > filtro.hasta) return false;
+    if (filtro.finca && D.sucursales[r[C.SUC]] !== filtro.finca) return false;
+    if (filtro.estado === "dif"){ if (r[C.EST] === i_CUADRA) return false; }
+    else if (filtro.estado !== "" && r[C.EST] !== +filtro.estado) return false;
+    if (t && !(D.piscinas[r[C.PIS]].toLowerCase().includes(t) ||
+               D.ciclos[r[C.CIC]].toLowerCase().includes(t) ||
+               D.ordenes[r[C.ORD]].toLowerCase().includes(t))) return false;
+    return true;
+  });
+  el("cuentaFiltro").textContent =
+    nf.format(FILAS.length) + " día-piscina de " + nf.format(D.filas.length);
+}
+
+/* Resumen de un conjunto de filas: lo mismo que calcula el Excel, pero al vuelo. */
+function resumir(filas){
+  const r = {ap1:0, sap:0, n:filas.length, porEstado:{}, kgPorEstado:{}};
+  D.estados.forEach((e,i) => { r.porEstado[i]=0; r.kgPorEstado[i]=0; });
+  for (const f of filas){
+    r.ap1 += f[C.AP1];
+    r.sap += f[C.SAP];
+    r.porEstado[f[C.EST]]++;
+    // Lo que "pesa" cada motivo: en un faltante, los kilos que AP1 alimentó y SAP no
+    // tiene; en una diferencia de cantidad, solo la brecha.
+    r.kgPorEstado[f[C.EST]] += (f[C.EST]===i_CUADRA) ? 0 : (f[C.SAP] - f[C.AP1]);
+  }
+  r.dif = r.sap - r.ap1;
+  r.cuadre = r.n ? (r.porEstado[i_CUADRA] / r.n * 100) : 100;
+  return r;
+}
+
+function agrupar(filas, clave){
+  const m = new Map();
+  for (const f of filas){
+    const k = clave(f);
+    let a = m.get(k);
+    if (!a){ a = {k, filas:[]}; m.set(k, a); }
+    a.filas.push(f);
+  }
+  return m;
+}
+
+/* ------------------------------------------------------------------ tablas ordenables */
+function tabla(cols, filas, opc){
+  opc = opc || {};
+  const id = "t" + Math.random().toString(36).slice(2,8);
+  const cab = cols.map((c,i) =>
+    '<th class="'+(c.n?"n ":"")+(c.ord===false?"noord":"")+'" data-i="'+i+'">'+
+    esc(c.t)+'</th>').join("");
+  const cuerpo = filas.map((fila,n) =>
+    '<tr'+(opc.clic?' class="clic" data-n="'+n+'"':'')+'>' +
+    cols.map(c => '<td class="'+(c.n?"n":"")+'">'+ c.v(fila) +'</td>').join("") +
+    '</tr>').join("");
+  const html = '<div class="desplaza"><table id="'+id+'"><thead><tr>'+cab+
+    '</tr></thead><tbody>'+cuerpo+'</tbody></table></div>';
+  // El ordenamiento y el clic se cablean cuando el HTML ya esta en el documento.
+  queueMicrotask(() => {
+    const t = el(id); if (!t) return;
+    const original = Array.from(t.tBodies[0].rows);   // el orden de 'filas', fijo
+    let col = -1, asc = true;
+    t.querySelectorAll("th:not(.noord)").forEach(th => th.onclick = () => {
+      const i = +th.dataset.i;
+      asc = (col === i) ? !asc : (cols[i].n ? false : true);
+      col = i;
+      const key = cols[i].s || cols[i].v;
+      const orden = filas.map((f,n)=>[key(f),n]).sort((a,b)=>{
+        const x=a[0], y=b[0];
+        const c = (typeof x==="number"&&typeof y==="number") ? x-y
+                : String(x).localeCompare(String(y),"es");
+        return asc ? c : -c;
+      });
+      t.tBodies[0].append(...orden.map(o => original[o[1]]));
+    });
+    if (opc.clic) t.tBodies[0].onclick = ev => {
+      const tr = ev.target.closest("tr"); if (tr) opc.clic(filas[+tr.dataset.n]);
+    };
+  });
+  return html;
+}
+</script>
+<script>
+"use strict";
+/* ============================ 1. CUADRE ============================ */
+function vistaCuadre(){
+  const r = resumir(FILAS);
+  const cuadra = Math.abs(r.dif) <= D.toleranciaKg;
+  const faltaKg = -r.kgPorEstado[i_FALTA];
+
+  const cifras =
+    tarjetaCifra("Alimentado según AP1", kg(r.ap1)+" kg", nf.format(r.n)+" día-piscina", true) +
+    tarjetaCifra("Descargado en SAP", kg(r.sap)+" kg", "movimientos 261 menos 262") +
+    tarjetaCifra("Diferencia", kgF(r.dif)+" kg",
+      r.ap1 ? pct(Math.abs(r.dif)/r.ap1*100)+" de lo alimentado" : "") +
+    tarjetaCifra("Día-piscina que cuadran", pct(r.cuadre),
+      nf.format(r.porEstado[i_CUADRA])+" de "+nf.format(r.n));
+
+  const sem = cuadra
+    ? semaforo("var(--good)", "Los saldos cuadran.",
+        "AP1 y SAP coinciden dentro de la tolerancia de "+D.toleranciaKg+" kg.")
+    : semaforo(faltaKg > 0 ? "var(--crit)" : "var(--warn)",
+        "Los saldos no cuadran: "+kgF(r.dif)+" kg.",
+        "De esa diferencia, "+kg(faltaKg)+" kg son consumos que AP1 registró y SAP no tiene. "+
+        "El resto se explica abajo, motivo por motivo.");
+
+  // Desglose: cuanto pesa cada motivo. Es el reparto de la diferencia de arriba.
+  const motivos = D.estados.map((e,i) => ({
+      i, e, n:r.porEstado[i], kg:r.kgPorEstado[i], m:META[e]}))
+    .filter(x => x.i !== i_CUADRA && (x.n || x.kg))
+    .sort((a,b) => Math.abs(b.kg) - Math.abs(a.kg));
+  const tope = Math.max(1, ...motivos.map(x => Math.abs(x.kg)));
+  const colorDe = {"g-crit":"var(--crit)","g-warn":"var(--warn)",
+                   "g-serious":"var(--serious)","g-neutro":"var(--axis)",
+                   "g-good":"var(--good)"};
+  const desglose = motivos.map(x =>
+    '<div class="dg"><div>'+insignia(x.i)+'</div>'+
+    '<div class="pista"><i style="width:'+(Math.abs(x.kg)/tope*100).toFixed(1)+
+      '%;background:'+colorDe[x.m.clase]+'"></i></div>'+
+    '<div class="cifra2">'+kgF(x.kg)+' kg<br><span>'+nf.format(x.n)+' día-piscina</span></div>'+
+    '</div>').join("") || '<div class="vacio">Todo cuadra en este filtro.</div>';
+
+  // Tabla de motivos: la lectura sin color, exigible para cualquier grafico.
+  const tMotivos = tabla([
+    {t:"Motivo", v:f=>insignia(f.i), s:f=>D.estados[f.i], ord:false},
+    {t:"Qué significa", v:f=>esc(EXPLICA[f.e]), ord:false},
+    {t:"Día-piscina", n:true, v:f=>nf.format(f.n), s:f=>f.n},
+    {t:"Kilos", n:true, v:f=>kgF(f.kg), s:f=>f.kg},
+  ], motivos);
+
+  const porDia = totalesPorDia(FILAS);
+
+  el("v-cuadre").innerHTML =
+    '<div class="cifras">'+cifras+'</div>' + sem +
+    '<div class="tarjeta"><h2>En qué se va la diferencia</h2>'+
+      '<p class="nota">Cada barra es cuántos kilos aporta ese motivo a la diferencia total. '+
+      'No todos se arreglan igual: los de arriba son los que hay que reclamar.</p>'+
+      '<div class="desglose">'+desglose+'</div>'+
+      '<div style="margin-top:16px">'+tMotivos+'</div></div>' +
+    '<div class="tarjeta"><h2>Kilos por día</h2>'+
+      '<p class="nota">Azul, lo que AP1 dice que se alimentó. Naranja, lo que SAP descargó. '+
+      'Donde se separan, falta posteo.</p>'+
+      '<div class="leyenda">'+
+        '<span class="it"><span class="mu" style="background:var(--s1)"></span>AP1 PRO</span>'+
+        '<span class="it"><span class="mu" style="background:var(--s2)"></span>SAP</span>'+
+      '</div>'+
+      '<div class="grafico" id="gDias"></div>'+
+      '<div style="margin-top:14px">'+ tabla([
+        {t:"Fecha", v:f=>f.fecha},
+        {t:"AP1 (kg)", n:true, v:f=>kg(f.ap1), s:f=>f.ap1},
+        {t:"SAP (kg)", n:true, v:f=>kg(f.sap), s:f=>f.sap},
+        {t:"Diferencia", n:true, v:f=>kgF(f.dif), s:f=>f.dif},
+        {t:"Piscinas AP1", n:true, v:f=>nf.format(f.pAp1), s:f=>f.pAp1},
+        {t:"Piscinas SAP", n:true, v:f=>nf.format(f.pSap), s:f=>f.pSap},
+        {t:"Cuadran", n:true, v:f=>pct(f.cuadre), s:f=>f.cuadre},
+      ], porDia) + '</div></div>';
+
+  queueMicrotask(() => lineas(el("gDias"), porDia));
+}
+
+function tarjetaCifra(et, val, pie, acento){
+  return '<div class="cifra'+(acento?" acento":"")+'"><div class="et">'+esc(et)+
+    '</div><div class="val">'+val+'</div><div class="pie">'+esc(pie||"")+'</div></div>';
+}
+function semaforo(color, titulo, texto){
+  return '<div class="semaforo"><span class="punto" style="background:'+color+'"></span>'+
+    '<span class="txt"><b>'+esc(titulo)+'</b> '+esc(texto)+'</span></div>';
+}
+
+function totalesPorDia(filas){
+  const m = agrupar(filas, f => D.fechas[f[C.FECHA]]);
+  return [...m.entries()].sort((a,b)=>a[0]<b[0]?-1:1).map(([fecha,a]) => {
+    let ap1=0, sap=0, pAp1=0, pSap=0, ok=0;
+    for (const f of a.filas){
+      ap1 += f[C.AP1]; sap += f[C.SAP];
+      if (f[C.AP1] > 0) pAp1++;
+      if (f[C.SAP] !== 0) pSap++;
+      if (f[C.EST] === i_CUADRA) ok++;
+    }
+    return {fecha, ap1, sap, dif:sap-ap1, pAp1, pSap, n:a.filas.length,
+            cuadre: a.filas.length ? ok/a.filas.length*100 : 100};
+  });
+}
+
+/* Sube el tope del eje al siguiente numero redondo, para que las marcas se lean.
+   Con el maximo crudo salen rotulos como 686.100, que nadie usa para comparar. */
+function topeRedondo(v){
+  const mag = Math.pow(10, Math.floor(Math.log10(v)));
+  for (const p of [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10])
+    if (v <= p*mag) return p*mag;
+  return 10*mag;
+}
+
+/* --- grafico de lineas con cruceta; el tooltip acompana, no es la unica via --- */
+function lineas(cont, datos){
+  if (!cont) return;
+  if (datos.length < 2){ cont.innerHTML = '<div class="vacio">Hace falta más de un día.</div>'; return; }
+  const W=1000, H=250, L=62, R=54, T=12, B=30;
+  const pw = W-L-R, ph = H-T-B;
+  const crudo = Math.max(1, ...datos.map(d => Math.max(d.ap1, d.sap)));
+  const max = topeRedondo(crudo);
+  const paso = pw / (datos.length-1);
+  const X = i => L + i*paso;
+  const Y = v => T + ph - (v/max)*ph;
+  const ruta = k => datos.map((d,i) => (i?"L":"M")+X(i).toFixed(1)+" "+Y(d[k]).toFixed(1)).join(" ");
+
+  // Cuatro marcas de eje: suficientes para leer la magnitud sin ensuciar.
+  const marcas = [0,.25,.5,.75,1].map(p => p*max);
+  const grid = marcas.map(v =>
+    '<line x1="'+L+'" y1="'+Y(v)+'" x2="'+(W-R)+'" y2="'+Y(v)+'" stroke="var(--grid)" stroke-width="1"/>'+
+    '<text x="'+(L-9)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="11" fill="var(--ink2)">'+
+      kg(v)+'</text>').join("");
+
+  // Como mucho una etiqueta de fecha cada ~70px, para que no se pisen.
+  const cada = Math.max(1, Math.ceil(datos.length / (pw/70)));
+  const ejeX = datos.map((d,i) => i%cada ? "" :
+    '<text x="'+X(i)+'" y="'+(H-B+18)+'" text-anchor="middle" font-size="11" fill="var(--ink2)">'+
+      dia(d.fecha)+'</text>').join("");
+
+  // Etiquetas al final de cada linea; si quedan muy juntas, se separan.
+  let yA = Y(datos[datos.length-1].ap1), yS = Y(datos[datos.length-1].sap);
+  if (Math.abs(yA-yS) < 14){ const c=(yA+yS)/2; yA = c-7; yS = c+7; }
+
+  cont.innerHTML =
+    '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Kilos por día: AP1 contra SAP">'+
+      grid + ejeX +
+      '<line x1="'+L+'" y1="'+(T+ph)+'" x2="'+(W-R)+'" y2="'+(T+ph)+'" stroke="var(--axis)" stroke-width="1"/>'+
+      '<g id="cruceta" opacity="0">'+
+        '<line y1="'+T+'" y2="'+(T+ph)+'" stroke="var(--axis)" stroke-width="1"/>'+
+        '<circle r="4.5" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"/>'+
+        '<circle r="4.5" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"/>'+
+      '</g>'+
+      '<path d="'+ruta("ap1")+'" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>'+
+      '<path d="'+ruta("sap")+'" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>'+
+      '<text x="'+(W-R+8)+'" y="'+(yA+4)+'" font-size="11.5" font-weight="600" fill="var(--s1)">AP1</text>'+
+      '<text x="'+(W-R+8)+'" y="'+(yS+4)+'" font-size="11.5" font-weight="600" fill="var(--s2)">SAP</text>'+
+      '<rect id="capa" x="'+L+'" y="'+T+'" width="'+pw+'" height="'+ph+'" fill="transparent"/>'+
+    '</svg><div class="globo" id="globo"></div>';
+
+  const svg = cont.querySelector("svg"), g = cont.querySelector("#cruceta");
+  const globo = cont.querySelector("#globo");
+  const [lin, cA, cS] = [g.children[0], g.children[1], g.children[2]];
+
+  function mover(ev){
+    const caja = svg.getBoundingClientRect();
+    const px = (ev.clientX - caja.left) / caja.width * W;
+    let i = Math.round((px - L) / paso);
+    i = Math.max(0, Math.min(datos.length-1, i));
+    const d = datos[i];
+    g.setAttribute("opacity", "1");
+    lin.setAttribute("x1", X(i)); lin.setAttribute("x2", X(i));
+    cA.setAttribute("cx", X(i)); cA.setAttribute("cy", Y(d.ap1));
+    cS.setAttribute("cx", X(i)); cS.setAttribute("cy", Y(d.sap));
+    globo.innerHTML = '<div class="t">'+d.fecha+'</div>'+
+      '<div class="r"><span>AP1</span><b>'+kg(d.ap1)+' kg</b></div>'+
+      '<div class="r"><span>SAP</span><b>'+kg(d.sap)+' kg</b></div>'+
+      '<div class="r"><span>Diferencia</span><b>'+kgF(d.dif)+' kg</b></div>'+
+      '<div class="r"><span>Piscinas</span><b>'+d.pSap+' de '+d.pAp1+'</b></div>';
+    globo.style.opacity = "1";
+    const ancho = globo.offsetWidth;
+    const izq = X(i)/W*caja.width;
+    globo.style.left = Math.max(0, Math.min(caja.width-ancho, izq - ancho/2)) + "px";
+    globo.style.top = "6px";
+  }
+  svg.addEventListener("mousemove", mover);
+  svg.addEventListener("mouseleave", () => {
+    g.setAttribute("opacity","0"); globo.style.opacity = "0";
+  });
+}
+</script>
+<script>
+"use strict";
+/* ============================ 2. POR FINCA ============================ */
+function vistaFinca(){
+  const m = agrupar(FILAS, f => D.sucursales[f[C.SUC]]);
+  const filas = [...m.entries()].map(([finca, a]) => {
+    const r = resumir(a.filas);
+    let ultSap = "", ultAp1 = "";
+    for (const f of a.filas){
+      const fe = D.fechas[f[C.FECHA]];
+      if (f[C.SAP] !== 0 && fe > ultSap) ultSap = fe;
+      if (f[C.AP1] > 0 && fe > ultAp1) ultAp1 = fe;
+    }
+    return {finca, ap1:r.ap1, sap:r.sap, dif:r.dif, cuadre:r.cuadre,
+            falta:r.porEstado[i_FALTA], faltaKg:-r.kgPorEstado[i_FALTA],
+            sinOrden:r.porEstado[i_SINORD], n:r.n, ultSap, ultAp1,
+            // Contra el ultimo dia ya contabilizado, NO contra AP1: SAP postea el
+            // consumo del dia D a las 23:40 del D+1, asi que el ultimo dia esta vacio
+            // para todas las fincas. Compararlo con AP1 marcaba a casi todas.
+            cortada: !!ultSap && ultSap < D.diaReferencia};
+  }).sort((a,b) => a.dif - b.dif);
+
+  const t = tabla([
+    {t:"Finca", v:f=>'<b>'+esc(f.finca)+'</b>'+(f.cortada?
+      ' <span class="ins" title="Su último consumo en SAP ('+f.ultSap+') es anterior al último día ya contabilizado ('+D.diaReferencia+'): dejó de recibir el posteo antes que el resto">'+
+      '<span class="g g-crit">!</span>cortada</span>':''), s:f=>f.finca},
+    {t:"AP1 (kg)", n:true, v:f=>kg(f.ap1), s:f=>f.ap1},
+    {t:"SAP (kg)", n:true, v:f=>kg(f.sap), s:f=>f.sap},
+    {t:"Diferencia", n:true, v:f=>'<b style="color:'+(Math.abs(f.dif)<=D.toleranciaKg?
+      'var(--ink2)':'var(--crit)')+'">'+kgF(f.dif)+'</b>', s:f=>f.dif},
+    {t:"Cuadre", v:f=>'<div class="minibarra" title="'+pct(f.cuadre)+
+      '"><i style="width:'+f.cuadre.toFixed(1)+'%"></i></div>', s:f=>f.cuadre, ord:true},
+    {t:"%", n:true, v:f=>pct(f.cuadre), s:f=>f.cuadre},
+    {t:"Faltan en SAP", n:true, v:f=>f.falta?nf.format(f.falta):"—", s:f=>f.falta},
+    {t:"Kilos que faltan", n:true, v:f=>f.faltaKg?kg(f.faltaKg):"—", s:f=>f.faltaKg},
+    {t:"Sin orden", n:true, v:f=>f.sinOrden?nf.format(f.sinOrden):"—", s:f=>f.sinOrden},
+    {t:"Últ. día en SAP", v:f=>f.ultSap||"—", s:f=>f.ultSap},
+    {t:"Últ. día en AP1", v:f=>f.ultAp1||"—", s:f=>f.ultAp1},
+  ], filas, {clic: f => { el("fFinca").value = f.finca; filtro.finca = f.finca;
+                          aplicarFiltro(); irA("calendario"); }});
+
+  el("v-finca").innerHTML =
+    '<div class="tarjeta"><h2>Cuadre por finca</h2>'+
+    '<p class="nota">Ordenado por la diferencia, de peor a mejor. '+
+    'Haga clic en una finca para verla día por día.</p>'+ t +'</div>';
+}
+
+/* ============================ 3. FINCA x DIA ============================ */
+// Que pinta la celda: lo peor que haya ese dia en esa finca. Un faltante tapa
+// cualquier otra cosa, porque es lo unico que hay que ir a reclamar.
+const PRIORIDAD = ["FALTA EN SAP","DIA SIN BAJAR A D1","DIFIERE","SOLO EN SAP",
+                   "SIN ORDEN DE CONTROL","CUADRA"];
+
+function vistaCalendario(){
+  const fechas = [...new Set(FILAS.map(f => D.fechas[f[C.FECHA]]))].sort();
+  const fincas = [...new Set(FILAS.map(f => D.sucursales[f[C.SUC]]))].sort();
+  if (!fechas.length){
+    el("v-calendario").innerHTML = '<div class="tarjeta"><div class="vacio">'+
+      'Nada que mostrar con este filtro.</div></div>'; return;
+  }
+  const celdas = new Map();
+  for (const f of FILAS){
+    const k = D.sucursales[f[C.SUC]] + "|" + D.fechas[f[C.FECHA]];
+    let c = celdas.get(k);
+    if (!c){ c = {ap1:0, sap:0, n:0, est:new Set()}; celdas.set(k, c); }
+    c.ap1 += f[C.AP1]; c.sap += f[C.SAP]; c.n++; c.est.add(D.estados[f[C.EST]]);
+  }
+
+  let html = '<table class="cal"><thead><tr><th class="finca"></th>' +
+    fechas.map(f => '<th class="fecha">'+dia(f)+'</th>').join("") + '</tr></thead><tbody>';
+  for (const finca of fincas){
+    html += '<tr><th class="finca">'+esc(finca)+'</th>';
+    for (const fe of fechas){
+      const c = celdas.get(finca+"|"+fe);
+      if (!c){ html += '<td><div class="celda sindato" title="'+esc(finca)+' '+fe+
+                       ': sin alimentación registrada">·</div></td>'; continue; }
+      const peor = PRIORIDAD.find(p => c.est.has(p)) || "CUADRA";
+      const m = META[peor];
+      const claro = (m.clase === "g-warn" || m.clase === "g-serious");
+      const tit = finca+" "+fe+"\n"+META[peor].corto+
+        "\nAP1 "+kg(c.ap1)+" kg · SAP "+kg(c.sap)+" kg · "+kgF(c.sap-c.ap1)+" kg"+
+        "\n"+c.n+" piscinas\n"+EXPLICA[peor];
+      html += '<td><div class="celda '+m.clase+(claro?" oscura":"")+
+        '" data-finca="'+esc(finca)+'" data-fecha="'+fe+'" title="'+esc(tit)+'">'+
+        m.glifo+'</div></td>';
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+
+  const leyenda = PRIORIDAD.map(p => '<span class="it">'+
+    insignia(D.estados.indexOf(p))+'</span>').join("") +
+    '<span class="it"><span class="g g-neutro" style="width:14px;height:14px;'+
+    'border-radius:4px;display:inline-grid;place-items:center;font-size:9px">·</span>'+
+    ' sin alimentación</span>';
+
+  el("v-calendario").innerHTML =
+    '<div class="tarjeta"><h2>Finca por día</h2>'+
+    '<p class="nota">Cada cuadro es una finca en un día. El color y el signo dicen lo peor '+
+    'que pasó ese día en esa finca; pase el ratón para ver los kilos. '+
+    'Haga clic para ver las piscinas de ese día.</p>'+
+    '<div class="leyenda" style="gap:14px">'+leyenda+'</div>'+
+    '<div class="calwrap">'+html+'</div></div>';
+
+  el("v-calendario").querySelector("table.cal").onclick = ev => {
+    const c = ev.target.closest(".celda");
+    if (!c || !c.dataset.finca) return;
+    el("fFinca").value = c.dataset.finca;  filtro.finca = c.dataset.finca;
+    el("fDesde").value = c.dataset.fecha;  filtro.desde = c.dataset.fecha;
+    el("fHasta").value = c.dataset.fecha;  filtro.hasta = c.dataset.fecha;
+    aplicarFiltro(); irA("piscina");
+  };
+}
+
+/* ============================ 4. POR PISCINA ============================ */
+const TOPE_FILAS = 2500;
+function vistaPiscina(){
+  const total = FILAS.length;
+  // Por diferencia, de mayor a menor: con el tope de filas, el orden por fecha dejaba
+  // a la vista solo el primer dia del rango, que es justo lo que no se viene a buscar.
+  const muestra = FILAS.slice()
+    .sort((a,b) => Math.abs(b[C.SAP]-b[C.AP1]) - Math.abs(a[C.SAP]-a[C.AP1]))
+    .slice(0, TOPE_FILAS);
+  const t = tabla([
+    {t:"Estado", v:f=>insignia(f[C.EST]), s:f=>D.estados[f[C.EST]]},
+    {t:"Fecha", v:f=>D.fechas[f[C.FECHA]], s:f=>D.fechas[f[C.FECHA]]},
+    {t:"Finca", v:f=>esc(D.sucursales[f[C.SUC]]), s:f=>D.sucursales[f[C.SUC]]},
+    {t:"Piscina", v:f=>esc(D.piscinas[f[C.PIS]]), s:f=>D.piscinas[f[C.PIS]]},
+    {t:"Ciclo", v:f=>esc(D.ciclos[f[C.CIC]]), s:f=>D.ciclos[f[C.CIC]]},
+    {t:"AP1 (kg)", n:true, v:f=>kg(f[C.AP1]), s:f=>f[C.AP1]},
+    {t:"SAP (kg)", n:true, v:f=>kg(f[C.SAP]), s:f=>f[C.SAP]},
+    {t:"Diferencia", n:true, v:f=>kgF(f[C.SAP]-f[C.AP1]), s:f=>f[C.SAP]-f[C.AP1]},
+    {t:"Producto", v:f=>esc(D.productos[f[C.PRO]]), s:f=>D.productos[f[C.PRO]]},
+    {t:"Orden de control", v:f=>esc(D.ordenes[f[C.ORD]])||"—", s:f=>D.ordenes[f[C.ORD]]},
+  ], muestra);
+
+  el("v-piscina").innerHTML =
+    '<div class="tarjeta"><h2>Detalle día-piscina</h2>'+
+    '<p class="nota">'+ (total > TOPE_FILAS
+      ? 'Las '+nf.format(TOPE_FILAS)+' de mayor diferencia, de '+nf.format(total)+
+        ' filas. Haga clic en una cabecera para reordenar; afine el filtro o use '+
+        '«Descargar CSV» para llevárselas todas.'
+      : nf.format(total)+' filas, por tamaño de la diferencia. '+
+        'Haga clic en una cabecera para reordenar.') +
+    '</p>'+ (total ? t : '<div class="vacio">Nada con este filtro.</div>') +'</div>';
+}
+
+/* ============================ 5. QUE RECLAMAR ============================ */
+function vistaPendientes(){
+  const noches = D.noches.filter(n => n.tipo === "noche entera sin posteo");
+  const parciales = D.noches.filter(n => n.tipo !== "noche entera sin posteo");
+  const kgNoches = noches.reduce((s,n) => s + n.kg_sin_contabilizar, 0);
+
+  const tNoches = noches.length ? tabla([
+    {t:"Finca", v:n=>'<b>'+esc(n.sucursal)+'</b>', s:n=>n.sucursal},
+    {t:"Fecha", v:n=>n.fecha, s:n=>n.fecha},
+    {t:"Piscinas", n:true, v:n=>nf.format(n.piscinas_afectadas), s:n=>n.piscinas_afectadas},
+    {t:"Kg sin contabilizar", n:true, v:n=>kg(n.kg_sin_contabilizar), s:n=>n.kg_sin_contabilizar},
+  ], noches) : '<div class="vacio">Ninguna.</div>';
+
+  const tParc = parciales.length ? tabla([
+    {t:"Finca", v:n=>esc(n.sucursal), s:n=>n.sucursal},
+    {t:"Fecha", v:n=>n.fecha, s:n=>n.fecha},
+    {t:"Piscinas", n:true, v:n=>nf.format(n.piscinas_afectadas), s:n=>n.piscinas_afectadas},
+    {t:"Con algo en SAP", n:true, v:n=>nf.format(n.de_ellas_con_algo_en_sap), s:n=>n.de_ellas_con_algo_en_sap},
+    {t:"Kg sin contabilizar", n:true, v:n=>kg(n.kg_sin_contabilizar), s:n=>n.kg_sin_contabilizar},
+  ], parciales) : '<div class="vacio">Ninguno.</div>';
+
+  const tCortes = D.cortes.length ? tabla([
+    {t:"Finca", v:c=>'<b>'+esc(c.sucursal)+'</b>', s:c=>c.sucursal},
+    {t:"Último día con consumo en SAP", v:c=>c.ultimo_dia_con_consumo_en_sap, s:c=>c.ultimo_dia_con_consumo_en_sap},
+    {t:"Día-piscina después", n:true, v:c=>nf.format(c.dias_piscina_sin_contabilizar), s:c=>c.dias_piscina_sin_contabilizar},
+    {t:"Kg alimentados después", n:true, v:c=>kg(c.kg_alimentados_despues_segun_ap1), s:c=>c.kg_alimentados_despues_segun_ap1},
+    {t:"¿Otros movimientos suyos en SAP?", v:c=>esc(c.tiene_otros_movimientos_despues), s:c=>c.tiene_otros_movimientos_despues},
+    {t:"Veredicto", v:c=>esc(c.veredicto), s:c=>c.veredicto},
+  ], D.cortes) : '<div class="vacio">Ninguna finca cortada.</div>';
+
+  const tFlojos = D.diasFlojos.length ? tabla([
+    {t:"Fecha", v:d=>d.fecha, s:d=>d.fecha},
+    {t:"Piscinas en AP1", n:true, v:d=>nf.format(d.piscinas_en_ap1), s:d=>d.piscinas_en_ap1},
+    {t:"Piscinas en SAP", n:true, v:d=>nf.format(d.piscinas_en_sap), s:d=>d.piscinas_en_sap},
+    {t:"Cobertura", n:true, v:d=>pct(d.cobertura), s:d=>d.cobertura},
+    {t:"Kg sin bajar", n:true, v:d=>kg(d.kg_ap1-d.kg_sap), s:d=>d.kg_ap1-d.kg_sap},
+  ], D.diasFlojos) : '<div class="vacio">Todos los días bajaron completos.</div>';
+
+  const tSinOrden = D.sinOrdenConocida.length ? tabla([
+    {t:"Orden de control", v:o=>esc(o.orden_control), s:o=>o.orden_control},
+    {t:"Fecha", v:o=>o.fecha, s:o=>o.fecha},
+    {t:"Material", v:o=>esc(o.material), s:o=>o.material},
+    {t:"Descripción", v:o=>esc(o.descripcion), s:o=>o.descripcion},
+    {t:"Kg", n:true, v:o=>kg(o.kg), s:o=>o.kg},
+  ], D.sinOrdenConocida) : '<div class="vacio">Ninguna.</div>';
+
+  el("v-pendientes").innerHTML =
+    '<div class="tarjeta"><h2>Noches sin posteo · '+kg(kgNoches)+' kg</h2>'+
+    '<p class="nota">Finca-día en que AP1 alimentó y SAP no recibió nada. '+
+    'El consumo del día D lo postea AP1 en SAP a las 23:40 del D+1: estas son las noches '+
+    'en que ese posteo no corrió. Esta es la lista para pedir el reproceso.</p>'+tNoches+'</div>'+
+
+    '<div class="tarjeta"><h2>Posteos parciales</h2>'+
+    '<p class="nota">El posteo corrió, pero dejó piscinas fuera o con otra cantidad.</p>'+tParc+'</div>'+
+
+    '<div class="tarjeta"><h2>Fincas cortadas</h2>'+
+    '<p class="nota">Su último consumo de balanceado en SAP es anterior al del resto. '+
+    'Si tienen otros movimientos después, no es un problema de la bajada: SAP dejó de '+
+    'recibirles el consumo.</p>'+tCortes+'</div>'+
+
+    '<div class="tarjeta"><h2>Días que no bajaron completos a D1</h2>'+
+    '<p class="nota">Esto no es alimento sin contabilizar: es un día que falta extraer de '+
+    'SAP. Se arregla volviendo a correr el extractor sobre esas fechas.</p>'+tFlojos+'</div>'+
+
+    '<div class="tarjeta"><h2>Órdenes de control que SAP usa y D1 no conoce</h2>'+
+    '<p class="nota">SAP sí descargó estos kilos, pero la orden no está en orden_control, '+
+    'así que no se puede atar a un ciclo. Es un hueco de mapeo, no alimento perdido. '+
+    'Las 300 de mayor peso.</p>'+tSinOrden+'</div>';
+}
+</script>
+<script>
+"use strict";
+/* ============================ pestanas y arranque ============================ */
+const VISTAS = {cuadre:vistaCuadre, finca:vistaFinca, calendario:vistaCalendario,
+                piscina:vistaPiscina, pendientes:vistaPendientes};
+let vistaActual = "cuadre";
+
+function irA(v, sinHash){
+  vistaActual = v;
+  if (!sinHash && location.hash.slice(1) !== v) history.replaceState(null, "", "#"+v);
+  document.querySelectorAll("nav.tabs button").forEach(b =>
+    b.setAttribute("aria-selected", b.dataset.vista === v ? "true" : "false"));
+  Object.keys(VISTAS).forEach(k => el("v-"+k).hidden = (k !== v));
+  VISTAS[v]();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function redibujar(){
+  aplicarFiltro();
+  VISTAS[vistaActual]();
+}
+
+function descargarCsv(){
+  const cab = ["estado","fecha","finca","piscina","ciclo","kg_ap1","kg_sap",
+               "diferencia_kg","producto","orden_control"];
+  const lineas = [cab.join(";")];
+  for (const f of FILAS){
+    lineas.push([
+      D.estados[f[C.EST]], D.fechas[f[C.FECHA]], D.sucursales[f[C.SUC]],
+      D.piscinas[f[C.PIS]], D.ciclos[f[C.CIC]],
+      String(f[C.AP1]).replace(".", ","), String(f[C.SAP]).replace(".", ","),
+      String(Math.round((f[C.SAP]-f[C.AP1])*10)/10).replace(".", ","),
+      D.productos[f[C.PRO]], D.ordenes[f[C.ORD]],
+    ].map(v => {
+      v = String(v == null ? "" : v);
+      return /[";\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v;
+    }).join(";"));
+  }
+  // El BOM es lo que hace que Excel abra las tildes bien.
+  const blob = new Blob(["\uFEFF"+lineas.join("\r\n")],
+                        {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "balanceado_" + filtro.desde + "_" + filtro.hasta +
+               (filtro.finca ? "_"+filtro.finca : "") + ".csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+function arrancar(){
+  el("subtitulo").innerHTML =
+    "Del " + D.desde + " al " + D.hasta + " · generado el " + D.generado +
+    " · último día ya contabilizado en SAP: <b>" + D.diaReferencia + "</b>" +
+    "<br>AP1 PRO: consumo_balanceado. SAP: movimientos 261/262 de los " + D.materiales +
+    " materiales de balanceado, por la fecha del texto «AP1 Bal dd/mm/aaaa».";
+
+  el("fDesde").value = filtro.desde; el("fDesde").min = D.desde; el("fDesde").max = D.hasta;
+  el("fHasta").value = filtro.hasta; el("fHasta").min = D.desde; el("fHasta").max = D.hasta;
+
+  el("fFinca").innerHTML = '<option value="">Todas</option>' +
+    [...new Set(D.sucursales)].sort().map(s =>
+      '<option value="'+esc(s)+'">'+esc(s)+'</option>').join("");
+  el("fEstado").innerHTML = '<option value="">Todos</option>' +
+    D.estados.map((e,i) => '<option value="'+i+'">'+esc(META[e].corto)+'</option>').join("") +
+    '<option value="dif">Solo lo que no cuadra</option>';
+
+  el("fDesde").oninput  = e => { filtro.desde = e.target.value || D.desde; redibujar(); };
+  el("fHasta").oninput  = e => { filtro.hasta = e.target.value || D.hasta; redibujar(); };
+  el("fFinca").onchange = e => { filtro.finca = e.target.value; redibujar(); };
+  el("fEstado").onchange= e => { filtro.estado = e.target.value; redibujar(); };
+  let temporizador;
+  el("fTexto").oninput = e => {
+    clearTimeout(temporizador);
+    temporizador = setTimeout(() => { filtro.texto = e.target.value; redibujar(); }, 180);
+  };
+  el("btnLimpiar").onclick = () => {
+    Object.assign(filtro, {desde:D.desde, hasta:D.hasta, finca:"", estado:"", texto:""});
+    el("fDesde").value = D.desde; el("fHasta").value = D.hasta;
+    el("fFinca").value = ""; el("fEstado").value = ""; el("fTexto").value = "";
+    redibujar();
+  };
+  el("btnCsv").onclick = descargarCsv;
+  el("btnTema").onclick = () => {
+    const oscuro = document.documentElement.dataset.theme === "dark" ||
+      (!document.documentElement.dataset.theme &&
+       matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = oscuro ? "light" : "dark";
+    VISTAS[vistaActual]();   // el SVG lleva los colores resueltos
+  };
+  document.querySelectorAll("nav.tabs button").forEach(b =>
+    b.onclick = () => irA(b.dataset.vista));
+
+  aplicarFiltro();
+  const inicial = location.hash.slice(1);
+  irA(VISTAS[inicial] ? inicial : "cuadre");
+  addEventListener("hashchange", () => {
+    const v = location.hash.slice(1);
+    if (VISTAS[v] && v !== vistaActual) irA(v, true);
+  });
+}
+arrancar();
+</script>
+</body>
+</html>
