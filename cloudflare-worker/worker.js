@@ -2177,10 +2177,8 @@ async function handleDbCalibracionRecalcular(request, env) {
   return corsResponse(JSON.stringify({ ok: true, count }), 200, request)
 }
 
-// â”€â”€ Clima (coordenadas + pronostico) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// â”€â”€ Coordenadas de piscinas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // GET  /db/coordenadas               -> lista coordenadas por sucursal
-// GET  /db/clima                     -> pronostico, opcional ?idSucursal=<id>
-// POST /db/clima/refrescar           -> trae coordenadas de AP1 (si faltan) y pronostico de Open-Meteo
 
 async function handleDbCoordenadasPiscina(request, url, env) {
   if (request.method !== 'GET') return corsResponse('{"error":"method not allowed"}', 405, request)
@@ -2199,632 +2197,22 @@ async function handleDbBalanceadoTipos(request, url, env) {
   return corsResponse(JSON.stringify({ data: results }), 200, request)
 }
 
-// GET /db/muelles -> coordenadas de los muelles (embarcaderos)
-async function handleDbMuelles(request, url, env) {
-  if (request.method !== 'GET') return corsResponse('{"error":"method not allowed"}', 405, request)
-  const { results } = await env.db.prepare('SELECT * FROM muelles ORDER BY nombre').all()
-  return corsResponse(JSON.stringify({ data: results }), 200, request)
-}
 
-// GET /db/tiempo-recorrido-muelles -> tiempo estimado entre cada par de muelles
-// (gabarra cargada con balanceado), opcional ?origen=X&destino=Y (en cualquier orden)
-async function handleDbTiempoRecorridoMuelles(request, url, env) {
-  if (request.method !== 'GET') return corsResponse('{"error":"method not allowed"}', 405, request)
-  const origen = url.searchParams.get('origen')
-  const destino = url.searchParams.get('destino')
-  let stmt
-  if (origen && destino) {
-    stmt = env.db.prepare(
-      'SELECT * FROM tiempo_recorrido_muelles WHERE (origen = ? AND destino = ?) OR (origen = ? AND destino = ?)'
-    ).bind(origen, destino, destino, origen)
-  } else {
-    stmt = env.db.prepare('SELECT * FROM tiempo_recorrido_muelles ORDER BY origen, destino')
-  }
-  const { results } = await stmt.all()
-  return corsResponse(JSON.stringify({ data: results }), 200, request)
-}
+// Retirado 2026-12-24: la app mareas-gabarras completa y sus tablas marea (98.760 filas),
+// marea_muelle (46.080) y muelles (8). Con ellas se fueron handleDbMuelles,
+// refrescarMarea, refrescarMareaMuelle, recalcularMareaExtremos,
+// recalcularMareaMuelleExtremos, sus 8 rutas /db/marea*, y coordenadasPorSucursal, que
+// ya no tenia quien la llamara. El 2026-12-23 se habia retirado antes
+// handleDbTiempoRecorridoMuelles (/db/tiempo-recorrido-muelles), de la misma pantalla.
+// Respaldo de datos y de la app en respaldo_mareas/
 
-// Siempre 4 filas por fecha (hora IN 00:00/06:00/12:00/18:00). Sin ?hora= trae las 4;
-// con ?hora=06:00 (u otra) filtra a esa franja especifica.
-async function handleDbClima(request, url, env) {
-  if (request.method !== 'GET') return corsResponse('{"error":"method not allowed"}', 405, request)
-  const idSucursal = url.searchParams.get('idSucursal')
-  const hora = url.searchParams.get('hora')
-  const conds = []
-  const binds = []
-  if (idSucursal) { conds.push('id_sucursal = ?'); binds.push(idSucursal) }
-  if (hora) { conds.push('hora = ?'); binds.push(hora) }
-  const where = conds.length ? ' WHERE ' + conds.join(' AND ') : ''
-  const stmt = env.db.prepare(`SELECT * FROM clima${where} ORDER BY id_sucursal, fecha, hora`).bind(...binds)
-  const { results } = await stmt.all()
-  return corsResponse(JSON.stringify({ data: results }), 200, request)
-}
+// Retirado 2026-12-24: la tabla clima y todo su codigo — handleDbClima,
+// handleDbClimaRefrescar, handleDbClimaInamhi, handleDbClimaReal,
+// handleDbClimaHorariaReal y los 5 refrescos (refrescarClima, refrescarClimaHoraria,
+// refrescarClimaReal, refrescarClimaHorariaReal, refrescarClimaInamhi), que corrian en
+// cada vuelta del cron. Tenia 63.476 filas de 28 sucursales y ninguna pantalla la leia.
+// Respaldo en respaldo_clima/clima_2026-12-24.sql
 
-async function coordenadasPorSucursal(env) {
-  // La coordenada de cada sucursal se calcula como el centro (promedio) de sus
-  // piscinas - no se guarda una coordenada de sucursal por separado.
-  const { results } = await env.db.prepare(
-    'SELECT id_sucursal, AVG(latitud) AS latitud, AVG(longitud) AS longitud FROM coordenadas_piscina WHERE id_sucursal IS NOT NULL GROUP BY id_sucursal'
-  ).all()
-  return results
-}
-
-// â”€â”€ INAMHI (fuente oficial de Ecuador) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Solo publica el pronostico oficial del dia actual, por 26 localidades
-// (cabeceras provinciales). Cada sucursal se empareja con la localidad INAMHI
-// mas cercana (distancia euclidiana simple, suficiente a esta escala).
-const INAMHI_URL = 'https://inamhi.gob.ec/api_pronos/forecast/daily_forecast/list_by_date_now/'
-const INAMHI_URL_LOCALIDAD = 'https://inamhi.gob.ec/api_pronos/forecast/daily_forecast/list_by_locality_from_date/'
-const INAMHI_HORA_POR_PERIODO = { 'Madrugada': '00:00', 'MaÃ±ana': '06:00', 'Tarde': '12:00', 'Noche': '18:00' }
-
-function localidadMasCercana(lat, lon, localidades) {
-  let mejor = null, mejorDist = Infinity
-  for (const loc of localidades) {
-    const d = (loc.latitude - lat) ** 2 + (loc.longitude - lon) ** 2
-    if (d < mejorDist) { mejorDist = d; mejor = loc }
-  }
-  return mejor
-}
-
-// INAMHI solo da hoy + maÃ±ana (2 dias) por localidad, via list_by_locality_from_date.
-// Cada sucursal se empareja primero con su localidad INAMHI mas cercana (usando el
-// listado de list_by_date_now, que trae fk_locality_id + lat/lon de las 26 localidades),
-// y luego se pide el detalle de esa localidad puntual (que si trae 2 dias).
-async function refrescarClimaInamhi(env) {
-  const coords = await coordenadasPorSucursal(env)
-  if (!coords.length) return 0
-
-  const res = await fetch(INAMHI_URL, { headers: { 'User-Agent': 'Mozilla/5.0' } })
-  if (!res.ok) return 0
-  const localidades = await res.json()
-  if (!Array.isArray(localidades) || !localidades.length) return 0
-
-  const now = ecuadorNowISO()
-  const hoy = ecuadorNowISO().slice(0, 10)
-  const stmtFranja = env.db.prepare(
-    `INSERT INTO clima (id_sucursal, fecha, hora, temp_min_inamhi, temp_max_inamhi, uv_inamhi, lluvia_inamhi, condicion_inamhi, icono_inamhi, actualizado_en)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(id_sucursal, fecha, hora) DO UPDATE SET
-       temp_min_inamhi = excluded.temp_min_inamhi, temp_max_inamhi = excluded.temp_max_inamhi,
-       uv_inamhi = excluded.uv_inamhi, lluvia_inamhi = excluded.lluvia_inamhi,
-       condicion_inamhi = excluded.condicion_inamhi, icono_inamhi = excluded.icono_inamhi, actualizado_en = excluded.actualizado_en`
-  )
-
-  // Empareja cada sucursal con su localidad INAMHI mas cercana (sin duplicar llamadas
-  // si varias sucursales caen en la misma localidad).
-  const localidadPorSucursal = new Map()
-  for (const c of coords) {
-    const loc = localidadMasCercana(c.latitud, c.longitud, localidades)
-    if (loc) localidadPorSucursal.set(c.id_sucursal, loc.fk_locality_id)
-  }
-  const localityIds = [...new Set(localidadPorSucursal.values())]
-
-  const detallePorLocalidad = new Map()
-  const CONCURRENCIA = 10
-  for (let i = 0; i < localityIds.length; i += CONCURRENCIA) {
-    const lote = localityIds.slice(i, i + CONCURRENCIA)
-    const resultados = await Promise.all(lote.map(id =>
-      fetch(`${INAMHI_URL_LOCALIDAD}?date=${hoy}&locality_id=${id}`, { headers: { 'User-Agent': 'Mozilla/5.0' } })
-        .then(r => r.ok ? r.json() : null).catch(() => null)
-    ))
-    resultados.forEach((json, idx) => { if (Array.isArray(json)) detallePorLocalidad.set(lote[idx], json) })
-  }
-
-  const batch = []
-  for (const [idSucursal, localityId] of localidadPorSucursal) {
-    const dias = detallePorLocalidad.get(localityId)
-    if (!dias) continue
-    for (const dia of dias) {
-      const uv = typeof dia.uv_radiation === 'object' ? dia.uv_radiation?.uv_index : dia.uv_radiation
-      for (const p of (dia.period_weather_conditions || [])) {
-        const hora = INAMHI_HORA_POR_PERIODO[p.fk_period_id_display]
-        if (!hora) continue
-        const cond = p.fk_weather_id_display || {}
-        batch.push(stmtFranja.bind(idSucursal, dia.date, hora, dia.min_temperature ?? null, dia.max_temperature ?? null,
-          uv ?? null, dia.rain ? 1 : 0, cond.description || null, cond.icon_url || null, now))
-      }
-    }
-  }
-  if (batch.length) await env.db.batch(batch)
-  return batch.length
-}
-
-async function handleDbClimaInamhi(request, env) {
-  if (request.method !== 'POST') return corsResponse('{"error":"method not allowed"}', 405, request)
-  try {
-    const n = await refrescarClimaInamhi(env)
-    return corsResponse(JSON.stringify({ ok: true, filas: n }), 200, request)
-  } catch (e) {
-    return corsResponse(JSON.stringify({ error: String(e) }), 500, request)
-  }
-}
-
-// Pronostico (Open-Meteo forecast): 7 dias hacia adelante, cambia hasta que llega la fecha.
-async function refrescarClima(env) {
-  const coords = await coordenadasPorSucursal(env)
-  if (!coords.length) return 0
-
-  const now = ecuadorNowISO()
-  // El dato diario (temp_min/max, etc.) se repite en las 4 filas horarias de esa
-  // fecha - no existe una fila de resumen diario aparte (hora='').
-  const stmt = env.db.prepare(
-    `INSERT INTO clima (id_sucursal, fecha, hora, temp_min_meteo, temp_max_meteo, precipitacion_meteo,
-       prob_lluvia_meteo, viento_meteo, uv_meteo, humedad_meteo, presion_meteo, actualizado_en)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(id_sucursal, fecha, hora) DO UPDATE SET
-       temp_min_meteo = excluded.temp_min_meteo, temp_max_meteo = excluded.temp_max_meteo,
-       precipitacion_meteo = excluded.precipitacion_meteo, prob_lluvia_meteo = excluded.prob_lluvia_meteo,
-       viento_meteo = excluded.viento_meteo, uv_meteo = excluded.uv_meteo,
-       humedad_meteo = excluded.humedad_meteo, presion_meteo = excluded.presion_meteo,
-       actualizado_en = excluded.actualizado_en`
-  )
-
-  let totalFilas = 0
-  const CONCURRENCIA = 10
-  for (let i = 0; i < coords.length; i += CONCURRENCIA) {
-    const lote = coords.slice(i, i + CONCURRENCIA)
-    const resultados = await Promise.all(lote.map(c => {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${c.latitud}&longitude=${c.longitud}` +
-        `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,` +
-        `windspeed_10m_max,uv_index_max,relative_humidity_2m_max,surface_pressure_mean` +
-        `&timezone=America/Guayaquil&forecast_days=16`
-      return fetch(url).then(r => r.ok ? r.json() : null).catch(() => null)
-    }))
-    const batch = []
-    resultados.forEach((json, idx) => {
-      const idSucursal = lote[idx].id_sucursal
-      const d = json?.daily
-      if (!d?.time) return
-      d.time.forEach((fecha, i2) => {
-        for (const hora of HORAS_CLIMA) {
-          batch.push(stmt.bind(idSucursal, fecha, hora, d.temperature_2m_min?.[i2] ?? null, d.temperature_2m_max?.[i2] ?? null,
-            d.precipitation_sum?.[i2] ?? null, d.precipitation_probability_max?.[i2] ?? null,
-            d.windspeed_10m_max?.[i2] ?? null, d.uv_index_max?.[i2] ?? null,
-            d.relative_humidity_2m_max?.[i2] ?? null, d.surface_pressure_mean?.[i2] ?? null, now))
-        }
-      })
-    })
-    if (batch.length) { await env.db.batch(batch); totalFilas += batch.length }
-  }
-  return totalFilas
-}
-
-// Real/observado (Open-Meteo archive-api, ERA5). startDate/endDate en formato YYYY-MM-DD.
-// Pisa el valor de pronostico ya guardado para esas fechas con el dato observado real
-// (mas confiable), en las mismas columnas *_meteo.
-async function refrescarClimaReal(env, startDate, endDate) {
-  const coords = await coordenadasPorSucursal(env)
-  if (!coords.length) return 0
-
-  const now = ecuadorNowISO()
-  const stmt = env.db.prepare(
-    `INSERT INTO clima (id_sucursal, fecha, hora, temp_min_meteo, temp_max_meteo, precipitacion_meteo, viento_meteo, humedad_meteo, presion_meteo, actualizado_en)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(id_sucursal, fecha, hora) DO UPDATE SET
-       temp_min_meteo = excluded.temp_min_meteo, temp_max_meteo = excluded.temp_max_meteo,
-       precipitacion_meteo = excluded.precipitacion_meteo, viento_meteo = excluded.viento_meteo,
-       humedad_meteo = excluded.humedad_meteo, presion_meteo = excluded.presion_meteo,
-       actualizado_en = excluded.actualizado_en`
-  )
-
-  let totalFilas = 0
-  const CONCURRENCIA = 6
-  for (let i = 0; i < coords.length; i += CONCURRENCIA) {
-    const lote = coords.slice(i, i + CONCURRENCIA)
-    const resultados = await Promise.all(lote.map(c => {
-      const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${c.latitud}&longitude=${c.longitud}` +
-        `&start_date=${startDate}&end_date=${endDate}` +
-        `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,windspeed_10m_max,relative_humidity_2m_max,surface_pressure_mean` +
-        `&timezone=America/Guayaquil`
-      return fetch(url).then(r => r.ok ? r.json() : null).catch(() => null)
-    }))
-    const batch = []
-    resultados.forEach((json, idx) => {
-      const idSucursal = lote[idx].id_sucursal
-      const d = json?.daily
-      if (!d?.time) return
-      d.time.forEach((fecha, i2) => {
-        // Open-Meteo devuelve null en dias muy recientes que aun no tienen dato observado -
-        // se omite la fila para no pisar el pronostico con un real vacio.
-        if (d.temperature_2m_max?.[i2] == null && d.temperature_2m_min?.[i2] == null) return
-        for (const hora of HORAS_CLIMA) {
-          batch.push(stmt.bind(idSucursal, fecha, hora, d.temperature_2m_min?.[i2] ?? null, d.temperature_2m_max?.[i2] ?? null,
-            d.precipitation_sum?.[i2] ?? null, d.windspeed_10m_max?.[i2] ?? null,
-            d.relative_humidity_2m_max?.[i2] ?? null, d.surface_pressure_mean?.[i2] ?? null, now))
-        }
-      })
-    })
-    if (batch.length) { await env.db.batch(batch); totalFilas += batch.length }
-  }
-  return totalFilas
-}
-
-const HORAS_CLIMA = ['00:00', '06:00', '12:00', '18:00']
-
-// Pronostico horario (Open-Meteo forecast), solo en las 4 horas de HORAS_CLIMA.
-async function refrescarClimaHoraria(env) {
-  const coords = await coordenadasPorSucursal(env)
-  if (!coords.length) return 0
-
-  const now = ecuadorNowISO()
-  const stmt = env.db.prepare(
-    `INSERT INTO clima (id_sucursal, fecha, hora, temp_c_meteo, precipitacion_meteo,
-       viento_meteo, uv_meteo, humedad_meteo, presion_meteo, actualizado_en)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(id_sucursal, fecha, hora) DO UPDATE SET
-       temp_c_meteo = excluded.temp_c_meteo, precipitacion_meteo = excluded.precipitacion_meteo,
-       viento_meteo = excluded.viento_meteo, uv_meteo = excluded.uv_meteo,
-       humedad_meteo = excluded.humedad_meteo, presion_meteo = excluded.presion_meteo,
-       actualizado_en = excluded.actualizado_en`
-  )
-
-  let totalFilas = 0
-  const CONCURRENCIA = 10
-  for (let i = 0; i < coords.length; i += CONCURRENCIA) {
-    const lote = coords.slice(i, i + CONCURRENCIA)
-    const resultados = await Promise.all(lote.map(c => {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${c.latitud}&longitude=${c.longitud}` +
-        `&hourly=temperature_2m,precipitation,windspeed_10m,uv_index,relativehumidity_2m,surface_pressure` +
-        `&timezone=America/Guayaquil&forecast_days=16`
-      return fetch(url).then(r => r.ok ? r.json() : null).catch(() => null)
-    }))
-    const batch = []
-    resultados.forEach((json, idx) => {
-      const idSucursal = lote[idx].id_sucursal
-      const h = json?.hourly
-      if (!h?.time) return
-      h.time.forEach((timestamp, i2) => {
-        const [fecha, hora] = timestamp.split('T')
-        if (!HORAS_CLIMA.includes(hora)) return
-        batch.push(stmt.bind(idSucursal, fecha, hora, h.temperature_2m?.[i2] ?? null, h.precipitation?.[i2] ?? null,
-          h.windspeed_10m?.[i2] ?? null, h.uv_index?.[i2] ?? null, h.relativehumidity_2m?.[i2] ?? null,
-          h.surface_pressure?.[i2] ?? null, now))
-      })
-    })
-    if (batch.length) { await env.db.batch(batch); totalFilas += batch.length }
-  }
-  return totalFilas
-}
-
-// Real/observado horario (Open-Meteo archive-api), solo en las 4 horas de HORAS_CLIMA.
-async function refrescarClimaHorariaReal(env, startDate, endDate) {
-  const coords = await coordenadasPorSucursal(env)
-  if (!coords.length) return 0
-
-  const now = ecuadorNowISO()
-  const stmt = env.db.prepare(
-    `INSERT INTO clima (id_sucursal, fecha, hora, temp_c_meteo, precipitacion_meteo, viento_meteo, humedad_meteo, presion_meteo, actualizado_en)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(id_sucursal, fecha, hora) DO UPDATE SET
-       temp_c_meteo = excluded.temp_c_meteo, precipitacion_meteo = excluded.precipitacion_meteo,
-       viento_meteo = excluded.viento_meteo, humedad_meteo = excluded.humedad_meteo,
-       presion_meteo = excluded.presion_meteo, actualizado_en = excluded.actualizado_en`
-  )
-
-  let totalFilas = 0
-  const CONCURRENCIA = 6
-  for (let i = 0; i < coords.length; i += CONCURRENCIA) {
-    const lote = coords.slice(i, i + CONCURRENCIA)
-    const resultados = await Promise.all(lote.map(c => {
-      const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${c.latitud}&longitude=${c.longitud}` +
-        `&start_date=${startDate}&end_date=${endDate}` +
-        `&hourly=temperature_2m,precipitation,windspeed_10m,relativehumidity_2m,surface_pressure` +
-        `&timezone=America/Guayaquil`
-      return fetch(url).then(r => r.ok ? r.json() : null).catch(() => null)
-    }))
-    const batch = []
-    resultados.forEach((json, idx) => {
-      const idSucursal = lote[idx].id_sucursal
-      const h = json?.hourly
-      if (!h?.time) return
-      h.time.forEach((timestamp, i2) => {
-        const [fecha, hora] = timestamp.split('T')
-        if (!HORAS_CLIMA.includes(hora)) return
-        if (h.temperature_2m?.[i2] == null) return
-        batch.push(stmt.bind(idSucursal, fecha, hora, h.temperature_2m?.[i2] ?? null, h.precipitation?.[i2] ?? null,
-          h.windspeed_10m?.[i2] ?? null, h.relativehumidity_2m?.[i2] ?? null, h.surface_pressure?.[i2] ?? null, now))
-      })
-    })
-    if (batch.length) { await env.db.batch(batch); totalFilas += batch.length }
-  }
-  return totalFilas
-}
-
-async function handleDbClimaHorariaReal(request, url, env) {
-  if (request.method !== 'POST') return corsResponse('{"error":"method not allowed"}', 405, request)
-  const startDate = url.searchParams.get('desde') || '2025-01-01'
-  const endDate = url.searchParams.get('hasta') || ecuadorNowISO().slice(0, 10)
-  try {
-    const n = await refrescarClimaHorariaReal(env, startDate, endDate)
-    return corsResponse(JSON.stringify({ ok: true, desde: startDate, hasta: endDate, filas: n }), 200, request)
-  } catch (e) {
-    return corsResponse(JSON.stringify({ error: String(e) }), 500, request)
-  }
-}
-
-// â”€â”€ Marea (Open-Meteo Marine API, un solo endpoint sirve historico y pronostico) â”€â”€
-// GET  /db/marea?idSucursal=&fecha=&hora=   -> lista marea
-// POST /db/marea/refrescar?desde=&hasta=    -> trae/actualiza marea para ese rango (default: 2025-01-01 a hoy+16d)
-
-// Solo sucursales costeras con acceso directo al estero/mar abierto - el resto son
-// fincas tierra adentro donde el modelo marino de Open-Meteo no tiene cobertura
-// (siempre devuelve NULL). Pesjoya(2), Rio Nilo(12), Inducam(15), Golfomar(17),
-// Bonanza(19), Roblemar(20).
-const SUCURSALES_MAREA = [2, 12, 15, 17, 19, 20]
-
-async function refrescarMarea(env, startDate, endDate) {
-  const todasLasCoords = await coordenadasPorSucursal(env)
-  const coords = todasLasCoords.filter(c => SUCURSALES_MAREA.includes(c.id_sucursal))
-  if (!coords.length) return 0
-
-  const now = ecuadorNowISO()
-  const stmt = env.db.prepare(
-    `INSERT INTO marea (id_sucursal, fecha, hora, altura_marea_m, altura_ola_m, actualizado_en)
-     VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT(id_sucursal, fecha, hora) DO UPDATE SET
-       altura_marea_m = excluded.altura_marea_m, altura_ola_m = excluded.altura_ola_m,
-       actualizado_en = excluded.actualizado_en`
-  )
-
-  let totalFilas = 0
-  const CONCURRENCIA = 8
-  for (let i = 0; i < coords.length; i += CONCURRENCIA) {
-    const lote = coords.slice(i, i + CONCURRENCIA)
-    const resultados = await Promise.all(lote.map(c => {
-      const url = `https://marine-api.open-meteo.com/v1/marine?latitude=${c.latitud}&longitude=${c.longitud}` +
-        `&hourly=sea_level_height_msl,wave_height&start_date=${startDate}&end_date=${endDate}&timezone=America/Guayaquil`
-      return fetch(url).then(r => r.ok ? r.json() : null).catch(() => null)
-    }))
-    const batch = []
-    resultados.forEach((json, idx) => {
-      const idSucursal = lote[idx].id_sucursal
-      const h = json?.hourly
-      if (!h?.time) return
-      h.time.forEach((timestamp, i2) => {
-        const [fecha, hora] = timestamp.split('T')
-        batch.push(stmt.bind(idSucursal, fecha, hora, h.sea_level_height_msl?.[i2] ?? null, h.wave_height?.[i2] ?? null, now))
-      })
-    })
-    if (batch.length) { await env.db.batch(batch); totalFilas += batch.length }
-  }
-  return totalFilas
-}
-
-async function handleDbMarea(request, url, env) {
-  if (request.method !== 'GET') return corsResponse('{"error":"method not allowed"}', 405, request)
-  const idSucursal = url.searchParams.get('idSucursal')
-  const fecha = url.searchParams.get('fecha')
-  const hora = url.searchParams.get('hora')
-  const conds = []
-  const binds = []
-  if (idSucursal) { conds.push('id_sucursal = ?'); binds.push(idSucursal) }
-  if (fecha) { conds.push('fecha = ?'); binds.push(fecha) }
-  if (hora) { conds.push('hora = ?'); binds.push(hora) }
-  const where = conds.length ? ' WHERE ' + conds.join(' AND ') : ''
-  const stmt = env.db.prepare(`SELECT * FROM marea${where} ORDER BY id_sucursal, fecha, hora`).bind(...binds)
-  const { results } = await stmt.all()
-  return corsResponse(JSON.stringify({ data: results }), 200, request)
-}
-
-async function handleDbMareaRefrescar(request, url, env) {
-  if (request.method !== 'POST') return corsResponse('{"error":"method not allowed"}', 405, request)
-  const hoy = ecuadorNowISO().slice(0, 10)
-  const en15dias = new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10)
-  const startDate = url.searchParams.get('desde') || '2025-01-01'
-  const endDate = url.searchParams.get('hasta') || en15dias
-  try {
-    const n = await refrescarMarea(env, startDate, endDate)
-    return corsResponse(JSON.stringify({ ok: true, desde: startDate, hasta: endDate, filas: n }), 200, request)
-  } catch (e) {
-    return corsResponse(JSON.stringify({ error: String(e) }), 500, request)
-  }
-}
-
-// Detecta maximos/minimos locales en la serie horaria de altura_marea_m (via
-// LAG/LEAD de SQLite) y marca cada fila de marea con 'ALTA'/'BAJA' en tipo_pico
-// (NULL en las demas horas). La hora del pico es la propia columna hora de esa
-// fila - no hace falta una tabla ni columna aparte. Se recalcula completo cada vez.
-async function recalcularMareaExtremos(env) {
-  const { results } = await env.db.prepare(`
-    WITH serie AS (
-      SELECT id_sucursal, fecha, hora, altura_marea_m,
-        LAG(altura_marea_m) OVER (PARTITION BY id_sucursal ORDER BY fecha, hora) AS prev,
-        LEAD(altura_marea_m) OVER (PARTITION BY id_sucursal ORDER BY fecha, hora) AS next
-      FROM marea
-      WHERE altura_marea_m IS NOT NULL
-    )
-    SELECT id_sucursal, fecha, hora,
-      CASE WHEN altura_marea_m > prev AND altura_marea_m > next THEN 'ALTA'
-           WHEN altura_marea_m < prev AND altura_marea_m < next THEN 'BAJA' END AS tipo
-    FROM serie
-    WHERE prev IS NOT NULL AND next IS NOT NULL
-      AND ((altura_marea_m > prev AND altura_marea_m > next) OR (altura_marea_m < prev AND altura_marea_m < next))
-  `).all()
-
-  await env.db.prepare('UPDATE marea SET tipo_pico = NULL').run()
-  const stmt = env.db.prepare(
-    `UPDATE marea SET tipo_pico = ? WHERE id_sucursal = ? AND fecha = ? AND hora = ?`
-  )
-  const CHUNK = 500
-  let total = 0
-  for (let i = 0; i < results.length; i += CHUNK) {
-    const lote = results.slice(i, i + CHUNK)
-    await env.db.batch(lote.map(r => stmt.bind(r.tipo, r.id_sucursal, r.fecha, r.hora)))
-    total += lote.length
-  }
-  return total
-}
-
-async function handleDbMareaExtremos(request, url, env) {
-  if (request.method !== 'GET') return corsResponse('{"error":"method not allowed"}', 405, request)
-  const idSucursal = url.searchParams.get('idSucursal')
-  const stmt = idSucursal
-    ? env.db.prepare('SELECT * FROM marea WHERE id_sucursal = ? AND tipo_pico IS NOT NULL ORDER BY fecha, hora').bind(idSucursal)
-    : env.db.prepare('SELECT * FROM marea WHERE tipo_pico IS NOT NULL ORDER BY id_sucursal, fecha, hora')
-  const { results } = await stmt.all()
-  return corsResponse(JSON.stringify({ data: results }), 200, request)
-}
-
-async function handleDbMareaExtremosRecalcular(request, env) {
-  if (request.method !== 'POST') return corsResponse('{"error":"method not allowed"}', 405, request)
-  try {
-    const n = await recalcularMareaExtremos(env)
-    return corsResponse(JSON.stringify({ ok: true, count: n }), 200, request)
-  } catch (e) {
-    return corsResponse(JSON.stringify({ error: String(e) }), 500, request)
-  }
-}
-
-// â”€â”€ Marea por muelle (Open-Meteo Marine API) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// GET  /db/marea-muelle?muelle=&fecha=&hora=      -> lista marea por muelle
-// POST /db/marea-muelle/refrescar?desde=&hasta=   -> trae/actualiza marea para ese rango
-// A diferencia de `marea` (por sucursal), esta usa las coordenadas propias de
-// cada muelle (tabla `muelles`) - asi Cargill, Brisas, etc. tambien tienen marea,
-// no solo las 6 sucursales costeras.
-async function refrescarMareaMuelle(env, startDate, endDate) {
-  const { results: muelles } = await env.db.prepare('SELECT nombre, latitud, longitud FROM muelles').all()
-  if (!muelles.length) return 0
-
-  const now = ecuadorNowISO()
-  const stmt = env.db.prepare(
-    `INSERT INTO marea_muelle (muelle, fecha, hora, altura_marea_m, altura_ola_m, actualizado_en)
-     VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT(muelle, fecha, hora) DO UPDATE SET
-       altura_marea_m = excluded.altura_marea_m, altura_ola_m = excluded.altura_ola_m,
-       actualizado_en = excluded.actualizado_en`
-  )
-
-  let totalFilas = 0
-  const CONCURRENCIA = 8
-  for (let i = 0; i < muelles.length; i += CONCURRENCIA) {
-    const lote = muelles.slice(i, i + CONCURRENCIA)
-    const resultados = await Promise.all(lote.map(m => {
-      const url = `https://marine-api.open-meteo.com/v1/marine?latitude=${m.latitud}&longitude=${m.longitud}` +
-        `&hourly=sea_level_height_msl,wave_height&start_date=${startDate}&end_date=${endDate}&timezone=America/Guayaquil`
-      return fetch(url).then(r => r.ok ? r.json() : null).catch(() => null)
-    }))
-    const batch = []
-    resultados.forEach((json, idx) => {
-      const muelle = lote[idx].nombre
-      const h = json?.hourly
-      if (!h?.time) return
-      h.time.forEach((timestamp, i2) => {
-        const [fecha, hora] = timestamp.split('T')
-        batch.push(stmt.bind(muelle, fecha, hora, h.sea_level_height_msl?.[i2] ?? null, h.wave_height?.[i2] ?? null, now))
-      })
-    })
-    const CHUNK = 3000
-    for (let j = 0; j < batch.length; j += CHUNK) {
-      await env.db.batch(batch.slice(j, j + CHUNK))
-      totalFilas += Math.min(CHUNK, batch.length - j)
-    }
-  }
-  return totalFilas
-}
-
-async function handleDbMareaMuelle(request, url, env) {
-  if (request.method !== 'GET') return corsResponse('{"error":"method not allowed"}', 405, request)
-  const muelle = url.searchParams.get('muelle')
-  const fecha = url.searchParams.get('fecha')
-  const hora = url.searchParams.get('hora')
-  const conds = []
-  const binds = []
-  if (muelle) { conds.push('muelle = ?'); binds.push(muelle) }
-  if (fecha) { conds.push('fecha = ?'); binds.push(fecha) }
-  if (hora) { conds.push('hora = ?'); binds.push(hora) }
-  const where = conds.length ? ' WHERE ' + conds.join(' AND ') : ''
-  const stmt = env.db.prepare(`SELECT * FROM marea_muelle${where} ORDER BY muelle, fecha, hora`).bind(...binds)
-  const { results } = await stmt.all()
-  return corsResponse(JSON.stringify({ data: results }), 200, request)
-}
-
-async function handleDbMareaMuelleRefrescar(request, url, env) {
-  if (request.method !== 'POST') return corsResponse('{"error":"method not allowed"}', 405, request)
-  const hoy = ecuadorNowISO().slice(0, 10)
-  const en15dias = new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10)
-  const startDate = url.searchParams.get('desde') || '2025-01-01'
-  const endDate = url.searchParams.get('hasta') || en15dias
-  try {
-    const n = await refrescarMareaMuelle(env, startDate, endDate)
-    return corsResponse(JSON.stringify({ ok: true, desde: startDate, hasta: endDate, filas: n }), 200, request)
-  } catch (e) {
-    return corsResponse(JSON.stringify({ error: String(e) }), 500, request)
-  }
-}
-
-async function recalcularMareaMuelleExtremos(env) {
-  const { results } = await env.db.prepare(`
-    WITH serie AS (
-      SELECT muelle, fecha, hora, altura_marea_m,
-        LAG(altura_marea_m) OVER (PARTITION BY muelle ORDER BY fecha, hora) AS prev,
-        LEAD(altura_marea_m) OVER (PARTITION BY muelle ORDER BY fecha, hora) AS next
-      FROM marea_muelle
-      WHERE altura_marea_m IS NOT NULL
-    )
-    SELECT muelle, fecha, hora,
-      CASE WHEN altura_marea_m > prev AND altura_marea_m > next THEN 'ALTA'
-           WHEN altura_marea_m < prev AND altura_marea_m < next THEN 'BAJA' END AS tipo
-    FROM serie
-    WHERE prev IS NOT NULL AND next IS NOT NULL
-      AND ((altura_marea_m > prev AND altura_marea_m > next) OR (altura_marea_m < prev AND altura_marea_m < next))
-  `).all()
-
-  await env.db.prepare('UPDATE marea_muelle SET tipo_pico = NULL').run()
-  const stmt = env.db.prepare(
-    `UPDATE marea_muelle SET tipo_pico = ? WHERE muelle = ? AND fecha = ? AND hora = ?`
-  )
-  const CHUNK = 500
-  let total = 0
-  for (let i = 0; i < results.length; i += CHUNK) {
-    const lote = results.slice(i, i + CHUNK)
-    await env.db.batch(lote.map(r => stmt.bind(r.tipo, r.muelle, r.fecha, r.hora)))
-    total += lote.length
-  }
-  return total
-}
-
-async function handleDbMareaMuelleExtremos(request, url, env) {
-  if (request.method !== 'GET') return corsResponse('{"error":"method not allowed"}', 405, request)
-  const muelle = url.searchParams.get('muelle')
-  const stmt = muelle
-    ? env.db.prepare('SELECT * FROM marea_muelle WHERE muelle = ? AND tipo_pico IS NOT NULL ORDER BY fecha, hora').bind(muelle)
-    : env.db.prepare('SELECT * FROM marea_muelle WHERE tipo_pico IS NOT NULL ORDER BY muelle, fecha, hora')
-  const { results } = await stmt.all()
-  return corsResponse(JSON.stringify({ data: results }), 200, request)
-}
-
-async function handleDbMareaMuelleExtremosRecalcular(request, env) {
-  if (request.method !== 'POST') return corsResponse('{"error":"method not allowed"}', 405, request)
-  try {
-    const n = await recalcularMareaMuelleExtremos(env)
-    return corsResponse(JSON.stringify({ ok: true, count: n }), 200, request)
-  } catch (e) {
-    return corsResponse(JSON.stringify({ error: String(e) }), 500, request)
-  }
-}
-
-async function handleDbClimaReal(request, url, env) {
-  if (request.method !== 'POST') return corsResponse('{"error":"method not allowed"}', 405, request)
-  const startDate = url.searchParams.get('desde') || '2025-01-01'
-  const endDate = url.searchParams.get('hasta') || ecuadorNowISO().slice(0, 10)
-  try {
-    const n = await refrescarClimaReal(env, startDate, endDate)
-    return corsResponse(JSON.stringify({ ok: true, desde: startDate, hasta: endDate, filas: n }), 200, request)
-  } catch (e) {
-    return corsResponse(JSON.stringify({ error: String(e) }), 500, request)
-  }
-}
-
-async function handleDbClimaRefrescar(request, env) {
-  if (request.method !== 'POST') return corsResponse('{"error":"method not allowed"}', 405, request)
-  try {
-    const nClima = await refrescarClima(env)
-    const nHoraria = await refrescarClimaHoraria(env)
-    return corsResponse(JSON.stringify({ ok: true, filasClima: nClima, filasHoraria: nHoraria }), 200, request)
-  } catch (e) {
-    return corsResponse(JSON.stringify({ error: String(e) }), 500, request)
-  }
-}
 
 // â”€â”€ Refresco automatico desde AP1 (cron) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Requiere los secrets AP1_USER y AP1_PASS (wrangler secret put AP1_USER / AP1_PASS).
@@ -3328,23 +2716,12 @@ async function refrescoLiviano(env) {
   const nCiclos = await refrescarCiclos(token, env, subsidiarios)
   const nPlan = await refrescarPlanCosecha(token, env)
   const nCentrosCosto = await refrescarCentrosCosto(token, env).catch(() => 0)
-  const nClima = await refrescarClima(env)
-  const nHoraria = await refrescarClimaHoraria(env)
-  // Real/observado tiene unos dias de retraso en la fuente - se reintentan los ultimos
-  // 10 dias en cada corrida para ir llenando lo que ya este disponible.
-  const hace10dias = new Date(Date.now() - 10 * 86400000).toISOString().slice(0, 10)
-  const hoy = ecuadorNowISO().slice(0, 10)
-  const nClimaReal = await refrescarClimaReal(env, hace10dias, hoy).catch(() => 0)
-  const nHorariaReal = await refrescarClimaHorariaReal(env, hace10dias, hoy).catch(() => 0)
-  const nInamhi = await refrescarClimaInamhi(env).catch(() => 0)
+  // Clima y marea salieron del cron el 2026-12-24 junto con sus tablas: eran 5 refrescos
+  // de clima (pronostico y observado de Open-Meteo, mas INAMHI) y 2 de marea con sus
+  // recalculos de extremos, todos por corrida y sin nadie que leyera el resultado.
   const nBalanceado = await refrescarConsumoBalanceado(env).catch(() => 0)
-  const en15dias = new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10)
-  const nMarea = await refrescarMarea(env, hace10dias, en15dias).catch(() => 0)
-  const nMareaExtremos = await recalcularMareaExtremos(env).catch(() => 0)
   return { subsidiarios: subsidiarios.length, piscinas: nPiscinas, poligonos: nPoligonos, ciclos: nCiclos, planCosecha: nPlan,
-    centrosCosto: nCentrosCosto,
-    filasClima: nClima, filasHoraria: nHoraria, filasClimaReal: nClimaReal, filasHorariaReal: nHorariaReal,
-    filasInamhi: nInamhi, filasBalanceado: nBalanceado, filasMarea: nMarea, filasMareaExtremos: nMareaExtremos }
+    centrosCosto: nCentrosCosto, filasBalanceado: nBalanceado }
 }
 
 function esUltimoDiaMes() {
@@ -3381,6 +2758,11 @@ function recordToRow(rec) {
   return row
 }
 
+// OJO (2026-12-24): desde que se retiro /d1/cambios/email esta funcion no tiene ningun
+// llamador. Se dejo a proposito porque contiene la plantilla HTML del correo y sirve para
+// el rehacer de Control de Cambios. Si ese rehacer no la va a usar, se puede borrar entera.
+// Nota: el parametro "destinatarios" se ignora — el "to" esta fijo mas abajo porque Resend
+// no tiene dominio verificado. Eso hay que arreglarlo antes de volver a enchufarla.
 async function sendCambioEmail(env, { record, solicitanteEmail, destinatarios }) {
   if (!env.RESEND_API_KEY) return
   // Sin dominio verificado en Resend, solo se puede enviar al correo de la cuenta
@@ -3534,19 +2916,11 @@ async function handleCambiosD1(request, url, env) {
   const _ses = await sesionCambios(request, env)
   if (!_ses) return corsResponse('{"error":"sesion no valida"}', 401, request)
 
-  // â”€â”€ /d1/cambios-config â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  if (path === '/d1/cambios-config') {
-    if (request.method === 'GET') {
-      const row = await env.db.prepare('SELECT value FROM cambios_config WHERE key=?').bind('main').first()
-      return corsResponse(row ? row.value : '{}', 200, request)
-    }
-    if (request.method === 'POST') {
-      const body = await request.text()
-      await env.db.prepare('INSERT OR REPLACE INTO cambios_config (key,value) VALUES (?,?)').bind('main', body).run()
-      return corsResponse('{"ok":true}', 200, request)
-    }
-    return corsResponse('{"error":"method not allowed"}', 405, request)
-  }
+  // Retirado 2026-12-24: /d1/cambios-config y la tabla cambios_config.
+  // Guardaba en una sola fila (key='main') el JSON de areas/modulos/acciones que arma la
+  // pestana Configuracion, pero nunca se escribio: la tabla estaba vacia y la pantalla
+  // venia corriendo con los valores por defecto del propio HTML (buildDefaultConfig).
+  // Se saca para rehacer Control de Cambios desde cero.
 
   // â”€â”€ /d1/cambios-usuarios â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // La ruta devolvia la lista de usuarios con sus contrasenas en claro a quien
@@ -3602,59 +2976,18 @@ async function handleCambiosD1(request, url, env) {
     return corsResponse('{“error”:”method not allowed”}', 405, request)
   }
 
-  // ── /d1/cambios/email – enviar notificación de nuevo registro ────────────
-  if (path === '/d1/cambios/email' && request.method === 'POST') {
-    const { recordId, solicitanteEmail } = await request.json()
-    const row = await env.db.prepare('SELECT * FROM cambios_registros WHERE id=?').bind(recordId).first()
-    if (!row) return corsResponse('{“error”:”registro no encontrado”}', 404, request)
-    const record = rowToRecord(row)
-    const { results: notifs } = await env.db.prepare('SELECT email FROM cambios_notificaciones WHERE activo=1').all()
-    const destinatarios = notifs.map(n => n.email).filter(Boolean)
-    await sendCambioEmail(env, { record, solicitanteEmail, destinatarios })
-    return corsResponse('{“ok”:true}', 200, request)
-  }
+  // Retirado 2026-12-24: /d1/cambios/email, /d1/cambios-notificaciones y la tabla
+  // cambios_notificaciones. Ninguna pantalla llamaba a esas rutas, asi que la
+  // notificacion de un registro nuevo nunca se disparaba. Ademas sendCambioEmail
+  // ignoraba la lista de destinatarios que salia de la tabla (manda a un "to" fijo
+  // mientras Resend no tenga dominio verificado), o sea que la tabla no decidia nada.
+  // Respaldo de las 2 filas: respaldo_cambios/cambios_notificaciones_2026-12-24.sql
 
-  // ── /d1/cambios-notificaciones ────────────────────────────────────────────
-  if (path === '/d1/cambios-notificaciones') {
-    if (request.method === 'GET') {
-      const { results } = await env.db.prepare('SELECT * FROM cambios_notificaciones ORDER BY id').all()
-      return corsResponse(JSON.stringify(results || []), 200, request)
-    }
-    if (request.method === 'POST') {
-      const { nombre, email, activo } = await request.json()
-      await env.db.prepare('INSERT OR REPLACE INTO cambios_notificaciones (nombre,email,activo) VALUES (?,?,?)').bind(nombre, email, activo ?? 1).run()
-      return corsResponse('{“ok”:true}', 200, request)
-    }
-    if (request.method === 'DELETE') {
-      const { id } = await request.json()
-      await env.db.prepare('DELETE FROM cambios_notificaciones WHERE id=?').bind(id).run()
-      return corsResponse('{“ok”:true}', 200, request)
-    }
-    return corsResponse('{“error”:”method not allowed”}', 405, request)
-  }
-
-  // ── /d1/cambios-emails (mapeo usuario AP1 → correo) ──────────────────────
-  if (path === '/d1/cambios-emails') {
-    if (request.method === 'GET') {
-      const soloVinculados = url.searchParams.get('vinculados') === '1'
-      const sql = soloVinculados
-        ? 'SELECT username, email, vinculado FROM cambios_emails WHERE vinculado=1 ORDER BY username'
-        : 'SELECT username, email, vinculado FROM cambios_emails ORDER BY username'
-      const { results } = await env.db.prepare(sql).all()
-      return corsResponse(JSON.stringify({emails: results || []}), 200, request)
-    }
-    if (request.method === 'POST') {
-      const { username, email, vinculado } = await request.json()
-      await env.db.prepare('INSERT OR REPLACE INTO cambios_emails (username,email,vinculado) VALUES (?,?,?)').bind(username, email, vinculado ? 1 : 0).run()
-      return corsResponse('{“ok”:true}', 200, request)
-    }
-    if (request.method === 'DELETE') {
-      const { username } = await request.json()
-      await env.db.prepare('DELETE FROM cambios_emails WHERE username=?').bind(username).run()
-      return corsResponse('{“ok”:true}', 200, request)
-    }
-    return corsResponse('{“error”:”method not allowed”}', 405, request)
-  }
+  // Retirado 2026-12-24: /d1/cambios-emails y la tabla cambios_emails.
+  // Era el mapeo usuario AP1 -> correo (429 filas, solo 1 vinculada). Su ruta era el
+  // unico codigo que la tocaba y ninguna pantalla la llamaba; nada mas en el Worker la
+  // leia, ni el login ni el envio de correos. Respaldo de las 429 filas en
+  // respaldo_cambios/cambios_emails_2026-12-24.sql
 
   return corsResponse('{“error”:”ruta no encontrada”}', 404, request)
 }
@@ -3717,267 +3050,15 @@ async function handleBodegaD1(request, url, env) {
   return corsResponse('{"error":"ruta no encontrada"}', 404, request)
 }
 
-// ── Recursos por sucursal (recursos-sucursal/recursos-sucursal.html) – D1 ───
-// GET /d1/recursos-sucursal  -> estaciones de bomba, vehiculos de diesel y parametristas por granja (lectura abierta)
-// PUT /d1/recursos-sucursal  -> { sub_id, sucursal, estaciones_bomba?, vehiculos_diesel?, parametristas?, observaciones? }
-//     Requiere el token AP1 del usuario; el usuario queda en actualizado_por.
-async function handleRecursosSucursal(request, url, env) {
-  if (url.pathname !== '/d1/recursos-sucursal') return corsResponse('{"error":"ruta no encontrada"}', 404, request)
-  if (request.method === 'GET') {
-    const { results } = await env.db.prepare('SELECT * FROM recursos_sucursal ORDER BY sucursal').all()
-    return corsResponse(JSON.stringify({ data: results || [] }), 200, request)
-  }
-  if (request.method === 'PUT') {
-    const usuario = await usuarioAp1(request)
-    if (!usuario) return corsResponse('{"error":"no autorizado"}', 401, request)
-    const b = await request.json()
-    const subId = parseInt(b.sub_id, 10)
-    if (!subId) return corsResponse('{"error":"sub_id requerido"}', 400, request)
-    const ent = v => (v === '' || v == null || !Number.isInteger(Number(v)) || Number(v) < 0) ? null : Number(v)
-    await env.db.prepare(
-      `INSERT INTO recursos_sucursal (sub_id, sucursal, estaciones_bomba, vehiculos_diesel, parametristas, observaciones, actualizado_por, actualizado_en)
-       VALUES (?,?,?,?,?,?,?,?)
-       ON CONFLICT(sub_id) DO UPDATE SET
-         sucursal = COALESCE(NULLIF(excluded.sucursal, ''), sucursal),
-         estaciones_bomba = excluded.estaciones_bomba, vehiculos_diesel = excluded.vehiculos_diesel,
-         parametristas = excluded.parametristas, observaciones = excluded.observaciones,
-         actualizado_por = excluded.actualizado_por, actualizado_en = excluded.actualizado_en`
-    ).bind(subId, String(b.sucursal || ''), ent(b.estaciones_bomba), ent(b.vehiculos_diesel), ent(b.parametristas),
-           b.observaciones ? String(b.observaciones).slice(0, 500) : null, usuario, new Date().toISOString()).run()
-    const fila = await env.db.prepare('SELECT * FROM recursos_sucursal WHERE sub_id = ?').bind(subId).first()
-    return corsResponse(JSON.stringify({ ok: true, data: fila }), 200, request)
-  }
-  return corsResponse('{"error":"method not allowed"}', 405, request)
-}
+// Retirado 2026-12-23: handleRecursosSucursal (/d1/recursos-sucursal). La tabla
+// recursos_sucursal nunca llego a existir en D1. El 2026-12-24 se borro tambien la
+// pantalla recursos-sucursal, que era su unica consumidora.
+// Respaldo de la app y del schema en respaldo_recursos_sucursal/
 
-async function handleActivosFijos(request, url, env) {
-  const path = url.pathname
-  const now = new Date().toISOString()
-
-  // â”€â”€ /d1/activos-fijos â”€â”€ listado con filtros
-  if (path === '/d1/activos-fijos') {
-    if (request.method === 'GET') {
-      const finca = url.searchParams.get('finca')
-      const clase = url.searchParams.get('clase')
-      const descripcion = url.searchParams.get('descripcion')
-      const q     = url.searchParams.get('q')
-      const limit = Math.min(parseInt(url.searchParams.get('limit') || '500', 10), 2000)
-      const offset = parseInt(url.searchParams.get('offset') || '0', 10)
-      const wheres = []
-      const binds = []
-      if (finca) { wheres.push('finca = ?'); binds.push(finca) }
-      if (clase) { wheres.push('clase = ?'); binds.push(clase) }
-      if (descripcion) { wheres.push('descripcion = ?'); binds.push(descripcion) }
-      if (q) {
-        wheres.push('(CAST(activo AS TEXT) LIKE ? OR descripcion LIKE ? OR serie LIKE ? OR emplazamiento LIKE ?)')
-        const like = `%${q}%`
-        binds.push(like, like, like, like)
-      }
-      let sql = 'SELECT * FROM activos_fijos'
-      if (wheres.length) sql += ' WHERE ' + wheres.join(' AND ')
-      sql += ' ORDER BY activo LIMIT ? OFFSET ?'
-      binds.push(limit, offset)
-      const { results } = await env.db.prepare(sql).bind(...binds).all()
-      return corsResponse(JSON.stringify(results || []), 200, request)
-    }
-    return corsResponse('{"error":"method not allowed"}', 405, request)
-  }
-
-  // â”€â”€ /d1/activos-fijos/resumen â”€â”€ agregados para KPIs y árbol de fincas
-  if (path === '/d1/activos-fijos/resumen') {
-    if (request.method === 'GET') {
-      const finca = url.searchParams.get('finca')
-      const clase = url.searchParams.get('clase')
-      const wheres = []
-      const binds = []
-      if (finca) { wheres.push('finca = ?'); binds.push(finca) }
-      if (clase) { wheres.push('clase = ?'); binds.push(clase) }
-      const fWhere = wheres.length ? ' WHERE ' + wheres.join(' AND ') : ''
-      const total = await env.db.prepare(`SELECT COUNT(*) AS n FROM activos_fijos${fWhere}`).bind(...binds).first()
-      // el árbol de fincas siempre es global (no se filtra), para poder navegar entre fincas
-      const { results: porFinca } = await env.db.prepare(
-        'SELECT finca, COUNT(*) AS n FROM activos_fijos GROUP BY finca ORDER BY n DESC'
-      ).all()
-      // porClase se acota solo por finca (nunca por clase, ese es justamente el filtro que se está eligiendo)
-      const cWheres = finca ? ' WHERE finca = ?' : ''
-      const cBinds = finca ? [finca] : []
-      const { results: porClase } = await env.db.prepare(
-        `SELECT clase, COUNT(*) AS n FROM activos_fijos${cWheres} GROUP BY clase ORDER BY n DESC`
-      ).bind(...cBinds).all()
-      const { results: porEstado } = await env.db.prepare(
-        `SELECT estado, COUNT(*) AS n FROM activos_fijos${fWhere} GROUP BY estado`
-      ).bind(...binds).all()
-      // porDescripcion solo tiene sentido cuando ya se eligió una clase (y opcionalmente una finca)
-      let porDescripcion = []
-      if (clase) {
-        const r = await env.db.prepare(
-          `SELECT descripcion, COUNT(*) AS n FROM activos_fijos${fWhere} GROUP BY descripcion ORDER BY n DESC`
-        ).bind(...binds).all()
-        porDescripcion = r.results || []
-      }
-      return corsResponse(JSON.stringify({
-        total: total ? total.n : 0, porFinca: porFinca || [], porClase: porClase || [],
-        porEstado: porEstado || [], porDescripcion
-      }), 200, request)
-    }
-    return corsResponse('{"error":"method not allowed"}', 405, request)
-  }
-
-  // â”€â”€ /d1/activos-fijos/detalle?activo=NNN â”€â”€ ficha + historial
-  if (path === '/d1/activos-fijos/detalle') {
-    if (request.method === 'GET') {
-      const activo = url.searchParams.get('activo')
-      if (!activo) return corsResponse('{"error":"falta parametro activo"}', 400, request)
-      const ficha = await env.db.prepare('SELECT * FROM activos_fijos WHERE activo = ?').bind(activo).first()
-      if (!ficha) return corsResponse('{"error":"activo no encontrado"}', 404, request)
-      const { results: movimientos } = await env.db.prepare(
-        'SELECT * FROM activos_movimientos WHERE activo = ? ORDER BY fecha DESC LIMIT 50'
-      ).bind(activo).all()
-      const { results: ordenes } = await env.db.prepare(
-        'SELECT * FROM activos_ordenes WHERE activo = ? ORDER BY fecha_apertura DESC LIMIT 50'
-      ).bind(activo).all()
-      return corsResponse(JSON.stringify({ ficha, movimientos: movimientos || [], ordenes: ordenes || [] }), 200, request)
-    }
-    return corsResponse('{"error":"method not allowed"}', 405, request)
-  }
-
-  // â”€â”€ /d1/activos-fijos/import â”€â”€ carga masiva desde el Excel de SAP (upsert por "activo")
-  if (path === '/d1/activos-fijos/import') {
-    if (request.method === 'POST') {
-      const rows = await request.json()
-      if (!Array.isArray(rows)) return corsResponse('{"error":"se esperaba array"}', 400, request)
-      if (!rows.length) return corsResponse('{"ok":true,"importados":0}', 200, request)
-      const stmts = rows.filter(r => r && r.activo != null).map(r =>
-        env.db.prepare(
-          `INSERT INTO activos_fijos (activo, clase, clase_codigo, descripcion, denominacion, finca, emplazamiento, marca, serie, fecha_capitalizacion, fecha_baja, estado, actualizado_en)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
-           ON CONFLICT(activo) DO UPDATE SET
-             clase=excluded.clase, clase_codigo=excluded.clase_codigo, descripcion=excluded.descripcion,
-             denominacion=excluded.denominacion, finca=excluded.finca,
-             emplazamiento=excluded.emplazamiento, marca=excluded.marca, serie=excluded.serie,
-             fecha_capitalizacion=excluded.fecha_capitalizacion, fecha_baja=excluded.fecha_baja,
-             estado=CASE WHEN excluded.fecha_baja IS NOT NULL THEN 'baja' ELSE activos_fijos.estado END,
-             actualizado_en=excluded.actualizado_en`
-        ).bind(
-          r.activo, r.clase || null, r.clase_codigo || null, r.descripcion || null, r.denominacion || null, r.finca || null,
-          r.emplazamiento || null, r.marca || null, r.serie || null,
-          r.fecha_capitalizacion || null, r.fecha_baja || null, r.fecha_baja ? 'baja' : 'operativo', now
-        )
-      )
-      // D1 batch admite hasta ~1000 sentencias; el cliente ya manda en trozos de 300-500
-      await env.db.batch(stmts)
-      return corsResponse(JSON.stringify({ ok: true, importados: stmts.length }), 200, request)
-    }
-    return corsResponse('{"error":"method not allowed"}', 405, request)
-  }
-
-  // â”€â”€ /d1/activos-fijos/editar â”€â”€ edición manual de la ficha (custodio, ubicación, marca, serie, estado, horómetro, fecha de baja)
-  if (path === '/d1/activos-fijos/editar') {
-    if (request.method === 'POST') {
-      const b = await request.json()
-      if (!b || b.activo == null) return corsResponse('{"error":"falta activo"}', 400, request)
-      const EDITABLES = ['marca', 'serie', 'custodio_actual', 'ubicacion_actual', 'estado', 'horometro_actual', 'fecha_baja', 'descripcion', 'denominacion']
-      const sets = []
-      const binds = []
-      for (const campo of EDITABLES) {
-        if (Object.prototype.hasOwnProperty.call(b, campo)) {
-          sets.push(`${campo} = ?`)
-          binds.push(b[campo] === '' ? null : b[campo])
-        }
-      }
-      if (!sets.length) return corsResponse('{"error":"nada que actualizar"}', 400, request)
-      sets.push('actualizado_en = ?')
-      binds.push(now, b.activo)
-      await env.db.prepare(`UPDATE activos_fijos SET ${sets.join(', ')} WHERE activo = ?`).bind(...binds).run()
-      return corsResponse('{"ok":true}', 200, request)
-    }
-    return corsResponse('{"error":"method not allowed"}', 405, request)
-  }
-
-  // â”€â”€ /d1/activos-fijos/ordenes â”€â”€ listado global de órdenes (para la pestaña Mantenimiento)
-  if (path === '/d1/activos-fijos/ordenes') {
-    if (request.method === 'GET') {
-      const estado = url.searchParams.get('estado')
-      let sql = `SELECT o.*, a.descripcion, a.emplazamiento, a.finca
-                 FROM activos_ordenes o JOIN activos_fijos a ON a.activo = o.activo`
-      const binds = []
-      if (estado) { sql += ' WHERE o.estado = ?'; binds.push(estado) }
-      sql += ' ORDER BY o.fecha_apertura DESC LIMIT 200'
-      const { results } = await env.db.prepare(sql).bind(...binds).all()
-      return corsResponse(JSON.stringify(results || []), 200, request)
-    }
-    return corsResponse('{"error":"method not allowed"}', 405, request)
-  }
-
-  // â”€â”€ /d1/activos-fijos/movimientos â”€â”€ listado global de transferencias (para la pestaña Movimientos)
-  if (path === '/d1/activos-fijos/movimientos') {
-    if (request.method === 'GET') {
-      const { results } = await env.db.prepare(
-        `SELECT m.*, a.descripcion, a.finca
-         FROM activos_movimientos m JOIN activos_fijos a ON a.activo = m.activo
-         ORDER BY m.fecha DESC LIMIT 200`
-      ).all()
-      return corsResponse(JSON.stringify(results || []), 200, request)
-    }
-    return corsResponse('{"error":"method not allowed"}', 405, request)
-  }
-
-  // â”€â”€ /d1/activos-fijos/movimiento â”€â”€ registra transferencia y actualiza la ficha
-  if (path === '/d1/activos-fijos/movimiento') {
-    if (request.method === 'POST') {
-      const m = await request.json()
-      if (!m || m.activo == null) return corsResponse('{"error":"falta activo"}', 400, request)
-      const fecha = m.fecha || now
-      await env.db.batch([
-        env.db.prepare(
-          `INSERT INTO activos_movimientos
-           (activo, ubicacion_origen, ubicacion_destino, custodio_origen, custodio_destino, horometro, observaciones, usuario, fecha)
-           VALUES (?,?,?,?,?,?,?,?,?)`
-        ).bind(m.activo, m.ubicacion_origen || null, m.ubicacion_destino || null, m.custodio_origen || null,
-               m.custodio_destino || null, m.horometro ?? null, m.observaciones || null, m.usuario || null, fecha),
-        env.db.prepare(
-          `UPDATE activos_fijos SET ubicacion_actual = ?, custodio_actual = ?,
-             horometro_actual = COALESCE(?, horometro_actual), actualizado_en = ? WHERE activo = ?`
-        ).bind(m.ubicacion_destino || null, m.custodio_destino || null, m.horometro ?? null, now, m.activo)
-      ])
-      return corsResponse('{"ok":true}', 200, request)
-    }
-    return corsResponse('{"error":"method not allowed"}', 405, request)
-  }
-
-  // â”€â”€ /d1/activos-fijos/orden â”€â”€ abre o cierra una orden de mantenimiento
-  if (path === '/d1/activos-fijos/orden') {
-    if (request.method === 'POST') {
-      const o = await request.json()
-      if (!o || o.activo == null) return corsResponse('{"error":"falta activo"}', 400, request)
-      if (o.id) {
-        // cierre de orden existente
-        await env.db.batch([
-          env.db.prepare(
-            `UPDATE activos_ordenes SET estado='CERRADA', horometro_cierre=?, costo=?, fecha_cierre=? WHERE id=?`
-          ).bind(o.horometro_cierre ?? null, o.costo ?? 0, o.fecha_cierre || now, o.id),
-          env.db.prepare(
-            `UPDATE activos_fijos SET estado='operativo', horometro_actual = COALESCE(?, horometro_actual), actualizado_en=? WHERE activo=?`
-          ).bind(o.horometro_cierre ?? null, now, o.activo)
-        ])
-        return corsResponse('{"ok":true,"accion":"cerrada"}', 200, request)
-      }
-      // apertura de orden nueva
-      const estadoActivo = o.tipo === 'preventivo' ? 'taller' : 'espera_repuesto'
-      const res = await env.db.batch([
-        env.db.prepare(
-          `INSERT INTO activos_ordenes (activo, tipo, descripcion, horometro_apertura, estado, tecnico, fecha_apertura)
-           VALUES (?,?,?,?, 'ABIERTA', ?, ?)`
-        ).bind(o.activo, o.tipo || 'correctivo', o.descripcion || null, o.horometro_apertura ?? null, o.tecnico || null, o.fecha_apertura || now),
-        env.db.prepare(`UPDATE activos_fijos SET estado=?, actualizado_en=? WHERE activo=?`).bind(o.estado || estadoActivo, now, o.activo)
-      ])
-      return corsResponse(JSON.stringify({ ok: true, accion: 'abierta', id: res[0]?.meta?.last_row_id }), 200, request)
-    }
-    return corsResponse('{"error":"method not allowed"}', 405, request)
-  }
-
-  return corsResponse('{"error":"ruta no encontrada"}', 404, request)
-}
+// Retirado 2026-12-24: handleActivosFijos y todas las rutas /d1/activos-fijos*
+// (listado, resumen, detalle, import, editar). La app activos-fijos se dio de baja y
+// la tabla activos_fijos se borro de D1 junto con sus indices.
+// Respaldo de las 23.989 filas: respaldo_activos_fijos/activos_fijos_2026-12-24.sql
 
 // â”€â”€ Handler principal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -4528,123 +3609,11 @@ function puedeVerSucursal(s, sid) {
   return s.adm || s.subs.includes(sid)
 }
 
-// ── Capacitaciones de las aplicaciones (pantalla capacitaciones-naturisa) ────
-// Usa la misma sesion que Control de Usuarios (POST /d1/usuarios/login).
-//   GET    /d1/capacitaciones              -> { plan:[...], asistentes:[...] }
-//   PUT    /d1/capacitaciones/plan         -> upsert de una o varias actividades { actividades:[...] }
-//   DELETE /d1/capacitaciones/plan?id=...  -> borra una actividad
-//   POST   /d1/capacitaciones/asistentes   -> inserta uno o varios asistentes { asistentes:[...] }
-//   DELETE /d1/capacitaciones/asistentes?id=...  (o ?cedula=&fecha=&lugar_id= para toda la visita)
-let _capTablas = false
-async function asegurarTablasCapacitaciones(env) {
-  if (_capTablas) return
-  await env.db.batch([
-    env.db.prepare(`CREATE TABLE IF NOT EXISTS capacitaciones_plan (
-      id TEXT PRIMARY KEY, app TEXT, etapa TEXT NOT NULL, sub_id INTEGER, sucursal TEXT,
-      nombre TEXT, responsable TEXT, dirigido_a TEXT, fecha_ini TEXT, fecha_fin TEXT,
-      avance INTEGER NOT NULL DEFAULT 0, notas TEXT, actualizado_por TEXT, actualizado_en TEXT)`),
-    env.db.prepare(`CREATE TABLE IF NOT EXISTS capacitaciones_asistentes (
-      id TEXT PRIMARY KEY, cedula TEXT NOT NULL, nombre TEXT NOT NULL, cargo TEXT, area TEXT,
-      estado_rrhh TEXT, origen TEXT NOT NULL, app TEXT NOT NULL, lugar_id TEXT, lugar TEXT,
-      fecha TEXT NOT NULL, instructor TEXT, registrado_por TEXT, registrado_en TEXT)`),
-    env.db.prepare(`CREATE INDEX IF NOT EXISTS idx_cap_plan_suc ON capacitaciones_plan(sub_id)`),
-    env.db.prepare(`CREATE INDEX IF NOT EXISTS idx_cap_asis_fecha ON capacitaciones_asistentes(fecha)`),
-    env.db.prepare(`CREATE INDEX IF NOT EXISTS idx_cap_asis_lugar ON capacitaciones_asistentes(lugar_id, fecha)`)
-  ])
-  _capTablas = true
-}
-
-async function handleCapacitaciones(request, url, env) {
-  const path = url.pathname
-  const json = (obj, status) => corsResponse(JSON.stringify(obj), status || 200, request)
-  try {
-    await asegurarTablasCapacitaciones(env)
-    const s = await leerSesionUsuarios(request, env)
-    if (!s) return json({ error: 'Sesión vencida, vuelve a ingresar' }, 401)
-    const ahora = new Date().toISOString()
-    const txt = (v, n) => v == null ? null : String(v).slice(0, n || 200)
-
-    // ── Todo lo que la pantalla necesita al abrir ──
-    if (path === '/d1/capacitaciones' && request.method === 'GET') {
-      const [plan, asis] = await Promise.all([
-        env.db.prepare('SELECT * FROM capacitaciones_plan').all(),
-        env.db.prepare('SELECT * FROM capacitaciones_asistentes ORDER BY fecha DESC, nombre').all()
-      ])
-      return json({ plan: plan.results || [], asistentes: asis.results || [] })
-    }
-
-    // ── Cronograma: se guarda la actividad completa (una o varias) ──
-    if (path === '/d1/capacitaciones/plan' && request.method === 'PUT') {
-      const b = await request.json().catch(() => ({}))
-      const filas = Array.isArray(b.actividades) ? b.actividades : (b.actividad ? [b.actividad] : [])
-      if (!filas.length) return json({ error: 'actividades requeridas' }, 400)
-      if (filas.length > 500) return json({ error: 'demasiadas actividades en una llamada' }, 400)
-      const stmt = env.db.prepare(
-        `INSERT INTO capacitaciones_plan (id, app, etapa, sub_id, sucursal, nombre, responsable, dirigido_a,
-            fecha_ini, fecha_fin, avance, notas, actualizado_por, actualizado_en)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-         ON CONFLICT(id) DO UPDATE SET
-           app = excluded.app, etapa = excluded.etapa, sub_id = excluded.sub_id, sucursal = excluded.sucursal,
-           nombre = excluded.nombre, responsable = excluded.responsable, dirigido_a = excluded.dirigido_a,
-           fecha_ini = excluded.fecha_ini, fecha_fin = excluded.fecha_fin, avance = excluded.avance,
-           notas = excluded.notas, actualizado_por = excluded.actualizado_por, actualizado_en = excluded.actualizado_en`)
-      const avance = v => Math.max(0, Math.min(100, parseInt(v, 10) || 0))
-      await env.db.batch(filas.filter(f => f && f.id).map(f => stmt.bind(
-        txt(f.id, 60), txt(f.app, 20), txt(f.etapa, 10) || 'cap',
-        f.sub_id == null ? null : parseInt(f.sub_id, 10),
-        txt(f.sucursal, 80), txt(f.nombre, 120), txt(f.responsable, 80), txt(f.dirigido_a, 120),
-        txt(f.fecha_ini, 10) || '', txt(f.fecha_fin, 10) || '', avance(f.avance),
-        txt(f.notas, 500), s.u, ahora)))
-      return json({ ok: true, guardadas: filas.length })
-    }
-
-    if (path === '/d1/capacitaciones/plan' && request.method === 'DELETE') {
-      const id = url.searchParams.get('id')
-      if (!id) return json({ error: 'id requerido' }, 400)
-      await env.db.prepare('DELETE FROM capacitaciones_plan WHERE id = ?').bind(id).run()
-      return json({ ok: true })
-    }
-
-    // ── Asistentes ──
-    if (path === '/d1/capacitaciones/asistentes' && request.method === 'POST') {
-      const b = await request.json().catch(() => ({}))
-      const filas = Array.isArray(b.asistentes) ? b.asistentes : (b.asistente ? [b.asistente] : [])
-      if (!filas.length) return json({ error: 'asistentes requeridos' }, 400)
-      if (filas.length > 200) return json({ error: 'demasiados asistentes en una llamada' }, 400)
-      const stmt = env.db.prepare(
-        `INSERT INTO capacitaciones_asistentes (id, cedula, nombre, cargo, area, estado_rrhh, origen, app,
-            lugar_id, lugar, fecha, instructor, registrado_por, registrado_en)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-         ON CONFLICT(id) DO NOTHING`)
-      const validas = filas.filter(f => f && f.id && f.cedula && f.nombre && f.app && f.fecha)
-      if (!validas.length) return json({ error: 'faltan datos del asistente' }, 400)
-      await env.db.batch(validas.map(f => stmt.bind(
-        txt(f.id, 60), txt(f.cedula, 13), txt(f.nombre, 120), txt(f.cargo, 120), txt(f.area, 160),
-        txt(f.estado_rrhh, 30), txt(f.origen, 10) || 'manual', txt(f.app, 20),
-        txt(f.lugar_id, 20), txt(f.lugar, 80), txt(f.fecha, 10), txt(f.instructor, 120), s.u, ahora)))
-      return json({ ok: true, guardados: validas.length })
-    }
-
-    if (path === '/d1/capacitaciones/asistentes' && request.method === 'DELETE') {
-      const id = url.searchParams.get('id')
-      if (id) {
-        await env.db.prepare('DELETE FROM capacitaciones_asistentes WHERE id = ?').bind(id).run()
-        return json({ ok: true })
-      }
-      // Toda la visita de una persona: misma cedula, lugar y dia
-      const ced = url.searchParams.get('cedula'), fecha = url.searchParams.get('fecha'), lugar = url.searchParams.get('lugar_id')
-      if (!ced || !fecha) return json({ error: 'id, o cedula y fecha' }, 400)
-      await env.db.prepare(
-        `DELETE FROM capacitaciones_asistentes WHERE cedula = ? AND fecha = ? AND (? IS NULL OR lugar_id = ?)`
-      ).bind(ced, fecha, lugar, lugar).run()
-      return json({ ok: true })
-    }
-
-    return json({ error: 'ruta no encontrada' }, 404)
-  } catch (e) {
-    return json({ error: String(e.message || e) }, 500)
-  }
-}
+// Retirado 2026-12-24: handleCapacitaciones, asegurarTablasCapacitaciones y todas las
+// rutas /d1/capacitaciones* (plan y asistentes), junto con las tablas capacitaciones_plan
+// (209 filas) y capacitaciones_asistentes (39 filas). Se dio de baja el tema completo:
+// tambien se borraron las dos pantallas, capacitaciones-naturisa y capacitaciones-gantt.
+// Respaldo de datos y de las dos apps en respaldo_capacitaciones/
 
 async function handleUsuariosD1(request, url, env) {
   const path = url.pathname
@@ -5385,68 +4354,8 @@ export default {
       return handleDbBalanceadoTipos(request, url, env)
     }
 
-    if (url.pathname === '/db/muelles' && env.db) {
-      return handleDbMuelles(request, url, env)
-    }
-
-    if (url.pathname === '/db/tiempo-recorrido-muelles' && env.db) {
-      return handleDbTiempoRecorridoMuelles(request, url, env)
-    }
-
     if (url.pathname === '/db/coordenadas-piscina' && env.db) {
       return handleDbCoordenadasPiscina(request, url, env)
-    }
-
-    if (url.pathname === '/db/clima' && env.db) {
-      return handleDbClima(request, url, env)
-    }
-
-    if (url.pathname === '/db/clima/refrescar' && env.db) {
-      return handleDbClimaRefrescar(request, env)
-    }
-
-    if (url.pathname === '/db/clima/inamhi' && env.db) {
-      return handleDbClimaInamhi(request, env)
-    }
-
-    if (url.pathname === '/db/marea' && env.db) {
-      return handleDbMarea(request, url, env)
-    }
-
-    if (url.pathname === '/db/marea/refrescar' && env.db) {
-      return handleDbMareaRefrescar(request, url, env)
-    }
-
-    if (url.pathname === '/db/marea-extremos' && env.db) {
-      return handleDbMareaExtremos(request, url, env)
-    }
-
-    if (url.pathname === '/db/marea-extremos/recalcular' && env.db) {
-      return handleDbMareaExtremosRecalcular(request, env)
-    }
-
-    if (url.pathname === '/db/marea-muelle' && env.db) {
-      return handleDbMareaMuelle(request, url, env)
-    }
-
-    if (url.pathname === '/db/marea-muelle/refrescar' && env.db) {
-      return handleDbMareaMuelleRefrescar(request, url, env)
-    }
-
-    if (url.pathname === '/db/marea-muelle-extremos' && env.db) {
-      return handleDbMareaMuelleExtremos(request, url, env)
-    }
-
-    if (url.pathname === '/db/marea-muelle-extremos/recalcular' && env.db) {
-      return handleDbMareaMuelleExtremosRecalcular(request, env)
-    }
-
-    if (url.pathname === '/db/clima/horaria/real' && env.db) {
-      return handleDbClimaHorariaReal(request, url, env)
-    }
-
-    if (url.pathname === '/db/clima/real' && env.db) {
-      return handleDbClimaReal(request, url, env)
     }
 
     // â”€â”€ Control de Cambios â€“ D1 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -5454,24 +4363,9 @@ export default {
       return handleCambiosD1(request, url, env)
     }
 
-    // â”€â”€ Activos Fijos â€“ D1 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-    if (url.pathname.startsWith('/d1/activos-fijos') && env.db) {
-      return handleActivosFijos(request, url, env)
-    }
-
     // ── Bodega (balanceado) – parametros manuales por campamento ─────────
     if (url.pathname.startsWith('/d1/bodega/') && env.db) {
       return handleBodegaD1(request, url, env)
-    }
-
-    // ── Recursos por sucursal (bombas, vehiculos de diesel, parametristas) ─
-    if (url.pathname === '/d1/recursos-sucursal' && env.db) {
-      return handleRecursosSucursal(request, url, env)
-    }
-
-    // ── Capacitaciones de las aplicaciones ───────────────────────────────
-    if (url.pathname.startsWith('/d1/capacitaciones') && env.db) {
-      return handleCapacitaciones(request, url, env)
     }
 
     // ── Control de Usuarios AP1 Balanceado – D1 + Seguridad ──────────────

@@ -31,3 +31,13 @@ cloudflare-worker/respaldos/
 # de 100 MB por fichero de GitHub, y nada de esto tiene por que salir de la maquina.
 cloudflare-worker/respaldo_migracion/
 cloudflare-worker/respaldo_migracion2/
+
+# Respaldos de las bajas del 2026-12-23/24 (tablas D1 y apps retiradas). Igual que los
+# de arriba: son DATOS, no codigo. Unos 69 MB de volcados .sql, mas una copia de las
+# apps dadas de baja (una de ellas con su propio .git adentro). Se quedan en la maquina.
+cloudflare-worker/respaldo_activos_fijos/
+cloudflare-worker/respaldo_cambios/
+cloudflare-worker/respaldo_capacitaciones/
+cloudflare-worker/respaldo_clima/
+cloudflare-worker/respaldo_mareas/
+cloudflare-worker/respaldo_recursos_sucursal/
